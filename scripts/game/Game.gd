@@ -160,6 +160,8 @@ func update_timer(ms:float,canSkip:bool=false):
 			end(Globals.END_PASS)
 		elif !Rhythia.queue_active and !get_node("Spawn/Music").playing:
 			end(Globals.END_PASS)
+		elif Rhythia.replaying and !Rhythia.replay.autoplayer and $Spawn.rms >= Rhythia.replay.end_ms:
+			end(Globals.END_PASS) # Don't sit through the rest of the music after the recording is over
 
 
 
