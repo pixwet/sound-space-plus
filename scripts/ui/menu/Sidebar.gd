@@ -59,6 +59,7 @@ onready var smm_visibility:Dictionary = {
 
 func press(bi:int,q:bool=false):
 	if !q: get_node("../Press").play()
+	get_node("../Main/Attempts").visible = false # Opened from the Play page, so it has no button here
 	for i in range(pages.size()):
 		pages[i].visible = i == bi
 		buttons[i].pressed = i == bi

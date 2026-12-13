@@ -170,5 +170,6 @@ func _ready():
 	else:
 		show_pb()
 	Rhythia.just_ended_song = false
+	$AttemptButtons._update() # The attempt may have become the new best
 	var list = $"/root/Menu/Main/Maps/MapRegistry/S/VBoxContainer"
 	list.switch_to_play_screen()
