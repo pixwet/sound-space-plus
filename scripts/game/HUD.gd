@@ -461,6 +461,11 @@ func _ready():
 			n.visible = n.name == "SimpleBg" or n.name == "Misses" or n.name == "MissesTitle"
 			if n.visible: n.rect_position.y += 100
 		
+	# After the simple HUD, which shows these two and nothing else on the left
+	if !Rhythia.show_pauses:
+		for n in ["Pauses", "PausesTitle"]: $LeftVP/Control.get_node(n).visible = false
+		if Rhythia.simple_hud: $LeftHud.visible = false
+	
 	if Rhythia.faraway_hud:
 		transform.origin = Vector3(0,0,-10)
 		scale = Vector3(3.7,3.7,3.7)
