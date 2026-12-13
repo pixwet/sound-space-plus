@@ -1,5 +1,8 @@
 extends Panel
 
+const MapArchiveReader = preload("res://scripts/content/MapArchiveReader.gd")
+const MapInstaller = preload("res://scripts/content/MapInstaller.gd")
+
 var dir:Directory = Directory.new()
 var file:File = File.new()
 
@@ -159,7 +162,7 @@ func select_type(type:int):
 		Globals.file_sel.open_file(
 			self,
 			"file_selected",
-			PoolStringArray(["*.sspm ; Sound Space Plus map"]),
+			PoolStringArray(["*.sspm, *.rhm, *.phxm ; Rhythia maps"]),
 			false,
 			#"~/Downloads"
 			OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
@@ -538,8 +541,15 @@ func file_selected(files:PoolStringArray):
 				$TxtFile/H/E/Cover/C.disabled = false
 				$TxtFile/H/E/Cover/C.pressed = true
 		FO_SSPM:
-			song = Song.new()
-			song.load_from_sspm(files[0])
+			if MapInstaller.is_archive(files[0]):
+				var result = MapArchiveReader.load_song(files[0],Globals.p("user://map_import.audio"))
+				if result is String:
+					Globals.notify(Globals.NOTIFY_ERROR,result,"Map not imported")
+					return
+				song = result
+			else:
+				song = Song.new()
+				song.load_from_sspm(files[0])
 			$SelectType.visible = false
 			populate_edit_screen()
 			$Edit.visible = true

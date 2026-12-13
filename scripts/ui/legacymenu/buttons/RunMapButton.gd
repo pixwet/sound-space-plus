@@ -1,5 +1,7 @@
 extends Button
 
+const MapInstaller = preload("res://scripts/content/MapInstaller.gd")
+
 var has_been_pressed:bool = false
 var detected_controllers = Input.get_connected_joypads().size()
 
@@ -16,6 +18,11 @@ func files_dropped(files:PoolStringArray,_screen:int):
 	else:
 		var song
 		for file in files:
+			if file.get_extension().to_lower() in MapInstaller.ARCHIVE_EXTENSIONS:
+				var installed = MapInstaller.install(file)
+				if installed is String: Globals.notify(Globals.NOTIFY_ERROR,"%s\n%s" % [file.get_file(),installed],"Map not imported")
+				else: song = installed
+				continue
 			if file.get_extension() != "sspm": continue
 			song = Song.new()
 			song.load_from_sspm(file)
