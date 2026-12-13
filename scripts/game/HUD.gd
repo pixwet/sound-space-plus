@@ -1,8 +1,9 @@
 extends Spatial
 
 
-onready var Game:SongPlayerManager = get_parent()
-onready var Spawn:NoteManager = get_parent().get_node("Spawn")
+# Not typed, because the settings preview has simpler ones
+onready var Game = get_parent()
+onready var Spawn = get_parent().get_node("Spawn")
 
 
 onready var timebar:ProgressBar = get_node("TimerVP/Control/Time")
@@ -467,7 +468,7 @@ func _ready():
 	if Rhythia.visual_mode:
 		$EnergyVP/Control/Modifiers.visible = false
 	
-	songnametxt.text = Rhythia.selected_song.name
+	if Rhythia.selected_song: songnametxt.text = Rhythia.selected_song.name
 	
 	
 	

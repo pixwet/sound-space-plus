@@ -724,6 +724,7 @@ var grade_f_color:Color = Color("#ff8282") #d14747
 
 # Settings - Audio
 var auto_preview_song:bool = true
+var settings_preview:bool = true # Show how the game looks on the settings page
 var play_hit_snd:bool = true
 var play_miss_snd:bool = true
 var sfx_2d:bool = false
@@ -1024,6 +1025,8 @@ func load_saved_settings(saveFile:String = Globals.p("user://settings.json")):
 			play_miss_snd = data.play_miss_snd
 		if data.has("auto_preview_song"):
 			auto_preview_song = data.auto_preview_song
+		if data.has("settings_preview"):
+			settings_preview = data.settings_preview
 		if data.has("disable_bg_effects"):
 			disable_bg_effects = data.disable_bg_effects
 		if data.has("render_scale"):
@@ -1560,6 +1563,7 @@ func save_settings(saveFile:String = Globals.p("user://settings.json")):
 			play_hit_snd = play_hit_snd,
 			play_miss_snd = play_miss_snd,
 			auto_preview_song = auto_preview_song,
+			settings_preview = settings_preview,
 			disable_bg_effects = disable_bg_effects,
 			render_scale = render_scale,
 			vsync_enabled = OS.vsync_enabled,

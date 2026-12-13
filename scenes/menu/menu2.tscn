@@ -1,4 +1,4 @@
-[gd_scene load_steps=211 format=2]
+[gd_scene load_steps=212 format=2]
 
 [ext_resource path="res://uitheme.tres" type="Theme" id=1]
 [ext_resource path="res://assets/font/Lato/Lato-Regular.ttf" type="DynamicFontData" id=2]
@@ -109,6 +109,7 @@
 [ext_resource path="res://assets/images/ui/cloud_32.png" type="Texture" id=107]
 [ext_resource path="res://scripts/ui/menu/Attempts.gd" type="Script" id=108]
 [ext_resource path="res://scripts/ui/menu/buttons/AttemptButtons.gd" type="Script" id=109]
+[ext_resource path="res://scripts/ui/settings/preview/SettingsPreview.gd" type="Script" id=110]
 
 [sub_resource type="Gradient" id=163]
 offsets = PoolRealArray( 0, 0.5, 1 )
@@ -4396,6 +4397,9 @@ anchor_right = 0.0
 margin_right = 1210.0
 margin_bottom = 915.0
 rect_clip_content = true
+
+[node name="Preview" type="Control" parent="Main/Settings"]
+script = ExtResource( 110 )
 
 [node name="Credits" type="ReferenceRect" parent="Main"]
 visible = false
