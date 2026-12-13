@@ -10,7 +10,8 @@ onready var pages:Array = [
 	get_node("../Main/Credits"),
 	get_node("../Main/Content"),
 	get_node("../Main/Language"),
-	get_node("../Main/RhythiaRewrite")
+	get_node("../Main/RhythiaRewrite"),
+	get_node("../Main/OnlineMaps")
 ]
 onready var buttons:Array = [
 	$L/Results,
@@ -19,12 +20,14 @@ onready var buttons:Array = [
 	$L/Credits,
 	$L/ContentMgr,
 	$L/Language,
-	$L/RhythiaRewrite
+	$L/RhythiaRewrite,
+	$L/OnlineMaps
 ]
 var use_ver_b:Array = [
 	false,
 #	false,
 	true,
+	false,
 	false,
 	false,
 	false,
@@ -37,7 +40,8 @@ var hide_ver:Array = [
 	true,
 	false,
 	false,
-	false
+	false,
+	true
 ]
 onready var smm_visibility:Dictionary = {
 	$L/Results: true,
@@ -45,6 +49,7 @@ onready var smm_visibility:Dictionary = {
 	$L/Settings: true,
 	$L/Credits: true,
 	$L/ContentMgr: true,
+	$L/OnlineMaps: false,
 	$L/Language: false,
 	$L/StartVR: false,
 	$L/OldMenu: false,
