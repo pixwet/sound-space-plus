@@ -1573,8 +1573,11 @@ func load_from_sspm(path:String):
 			creator += authors[i]
 		
 		# Custom Data
-		file.seek(cdb_offset)
-		var field_count = file.get_16()
+		# Maps without custom data (rhythia.com's, for example) have no block at all
+		var field_count = 0
+		if cdb_offset != 0 and cdb_length >= 2:
+			file.seek(cdb_offset)
+			field_count = file.get_16()
 		
 		for i in range(field_count):
 			var n = file.get_buffer(file.get_16()).get_string_from_utf8()
