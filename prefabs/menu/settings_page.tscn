@@ -1,4 +1,4 @@
-[gd_scene load_steps=94 format=2]
+[gd_scene load_steps=95 format=2]
 
 [ext_resource path="res://uitheme.tres" type="Theme" id=1]
 [ext_resource path="res://assets/font/Lato/Lato-Regular.ttf" type="DynamicFontData" id=2]
@@ -68,6 +68,7 @@
 [ext_resource path="res://scripts/ui/settings/RenderScale.gd" type="Script" id=66]
 [ext_resource path="res://scripts/ui/settings/ReplayLimit.gd" type="Script" id=67]
 [ext_resource path="res://scripts/ui/settings/ReplayMode.gd" type="Script" id=68]
+[ext_resource path="res://scripts/ui/settings/RhythiaImportButton.gd" type="Script" id=69]
 
 [sub_resource type="StyleBoxLine" id=55]
 color = Color( 0.690196, 0.690196, 0.690196, 0.588235 )
@@ -299,6 +300,16 @@ rect_min_size = Vector2( 140, 0 )
 theme = ExtResource( 1 )
 text = "Check for Updates"
 script = ExtResource( 42 )
+
+[node name="RhythiaImport" type="Button" parent="TopButtons/TopButtonsHBox"]
+margin_left = 1095.0
+margin_right = 1265.0
+margin_bottom = 33.0
+rect_min_size = Vector2( 170, 0 )
+hint_tooltip = "Brings maps, replays and settings over from Rhythia Plus or Rhythia"
+theme = ExtResource( 1 )
+text = "Import from Rhythia"
+script = ExtResource( 69 )
 
 [node name="TabContainer" type="TabContainer" parent="."]
 margin_top = 59.0

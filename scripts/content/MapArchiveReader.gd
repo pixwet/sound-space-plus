@@ -3,6 +3,7 @@ extends Reference
 # Reads the map formats that are ZIP archives:
 # .rhm (rhythia.com): "map" (JSON), "audio" and, optionally, "cover"
 # .phxm (Rhythia rewrite): "metadata.json", "objects.phxmo" (notes), "audio.mp3"/"audio.ogg" and, optionally, "cover.png"
+# Rhythia Plus keeps its maps as folders with the files of a .phxm, which can be read as well.
 # Maps are loaded as MAP_RAW songs; call convert_to_sspm() on the result to store them.
 
 const MAX_MAP_SIZE = 64 * 1024 * 1024
@@ -13,8 +14,10 @@ const MAX_COORD = 1000.0
 # The audio is written to audio_path, which has to stay around until the song is converted.
 static func load_song(path:String, audio_path:String):
 	var file:File = File.new()
-	if file.open(path, File.READ) != OK: return "Could not open the file"
-	var entries = _read_entries(file)
+	var entries
+	if Directory.new().dir_exists(path): entries = _list_folder(path)
+	elif file.open(path, File.READ) != OK: return "Could not open the file"
+	else: entries = _read_entries(file)
 	var info = entries
 	if !(entries is String):
 		if entries.has("objects.phxmo"): info = _read_phxm(file, entries)
@@ -182,6 +185,19 @@ class NoteSorter:
 		if a[1] != b[1]: return a[1] < b[1]
 		return a[0] < b[0]
 
+# The same as _read_entries(), but for a folder: every entry is the path of a file
+static func _list_folder(path:String) -> Dictionary:
+	var entries:Dictionary = {}
+	var dir:Directory = Directory.new()
+	if dir.open(path) != OK: return entries
+	dir.list_dir_begin(true, true)
+	var name:String = dir.get_next()
+	while name != "":
+		if !dir.current_is_dir(): entries[name] = path.plus_file(name)
+		name = dir.get_next()
+	dir.list_dir_end()
+	return entries
+
 # ZIP reading: Godot 3 can't open archives on its own
 
 static func _read_entries(file:File):
@@ -235,6 +251,13 @@ static func _read_entries(file:File):
 # Returns the entry's bytes, or null if it's missing or unreadable
 static func _read_entry(file:File, entries:Dictionary, name:String, max_size:int):
 	if name == "" or !entries.has(name): return null
+	if entries[name] is String:
+		var single:File = File.new()
+		if single.open(entries[name], File.READ) != OK: return null
+		var size:int = single.get_len()
+		var content = single.get_buffer(size) if size > 0 and size <= max_size else null
+		single.close()
+		return content
 	var e:Dictionary = entries[name]
 	if e.encrypted or e.size == 0 or e.size > max_size: return null
 	if e.offset + 30 + e.packed > file.get_len(): return null

@@ -7,12 +7,12 @@ const MapArchiveReader = preload("res://scripts/content/MapArchiveReader.gd")
 const ARCHIVE_EXTENSIONS = ["rhm", "phxm", "rhxm"]
 
 # Returns the registered Song, or a String describing what went wrong.
-# A map that is already installed is returned as is.
-static func install(path:String):
+# A map that is already installed is returned as is. New maps get the preferred id, if it can be used.
+static func install(path:String, preferred_id:String=""):
 	var copy:bool = false
 	var temp_audio:String = Globals.p("user://map_install.audio")
 	var song
-	if is_archive(path):
+	if is_archive(path) or Directory.new().dir_exists(path):
 		song = MapArchiveReader.load_song(path, temp_audio)
 		if song is String: return song
 	else:
@@ -25,6 +25,13 @@ static func install(path:String):
 		else: copy = song.songType == Globals.MAP_SSPM2
 	
 	var dir:Directory = Directory.new()
+	if preferred_id != "" and preferred_id != song.id and song.is_valid_id(preferred_id):
+		var existing = _find(song.id)
+		if existing and !existing.is_online and _same_map(existing, song):
+			dir.remove(temp_audio)
+			return existing
+		song.id = preferred_id
+		copy = false
 	var base_id:String = song.id
 	var n:int = 1
 	while true:
