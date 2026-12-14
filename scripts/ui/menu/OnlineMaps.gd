@@ -17,6 +17,12 @@ const DOWNLOAD_PATH = "user://rhythia_map.part"
 const PREVIEW_PATH = "user://rhythia_preview.part"
 const PREVIEW_START = 0.4 # Skip the intro, like the Play page does
 const PREVIEW_CACHE_SIZE = 8
+const STATE = "online_maps_state"
+# What to bring back as it was when the menu loads again
+const KEPT = [
+	"source", "page", "page_count", "descending", "maps", "community_found", "page_starts",
+	"rhythia_pages", "rhythia_total", "rhythia_error", "cover_cache", "preview_streams"
+]
 
 const STATUSES = [["All statuses", ""], ["Ranked", "RANKED"], ["Approved", "APPROVED"], ["Qualified", "QUALIFIED"], ["Unranked", "UNRANKED"]]
 const SORTS = [
@@ -53,6 +59,7 @@ var page:int = 1
 var page_count:int = 1
 var descending:bool = true
 var searched:bool = false
+var restored = null # The search from before the menu was loaded again, until the page is opened
 
 var maps:Array = []
 var cards:Dictionary = {} # map id -> {button, map}
@@ -153,11 +160,16 @@ func _ready():
 	catalog.connect("failed", self, "_on_catalog_failed")
 	
 	_load_installed()
+	if Online.has_meta(STATE): restored = Online.get_meta(STATE)
+	if restored != null:
+		for name in KEPT: set(name, restored[name])
 	_build_ui()
+	if restored != null: _restore_filters()
 	connect("visibility_changed", self, "_on_visibility_changed")
 	connect("resized", self, "_update_columns")
 
 func _exit_tree():
+	if searched: _keep_search()
 	if !catalog.is_inside_tree(): catalog.free() # The page was never opened
 
 func _process(delta:float):
@@ -180,9 +192,56 @@ func _on_visibility_changed():
 		return
 	if !catalog.is_inside_tree(): Online.add_child(catalog)
 	else: catalog.refresh()
-	if !searched: search()
+	if restored != null: _restore_search()
+	elif !searched: search()
 	else:
 		for id in cards: _update_card(id) # Maps can be deleted from the Play page
+
+# --- Playing a map loads the menu again, so the search is kept outside of it
+
+func _keep_search():
+	var state:Dictionary = {
+		texts = [search_box.text, author_box.text, tags_box.text],
+		status = status_box.selected,
+		sort = sort_box.selected,
+		stars = [min_stars.value, max_stars.value],
+		explicit = explicit_box.pressed,
+		notable = notable_box.pressed,
+		difficulties = _picked_difficulties(),
+		scroll = scroll.scroll_vertical,
+		changed = !search_timer.is_stopped(), # The filters were changed, but not searched with yet
+		loading = search_http.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED,
+		catalog_version = catalog.version,
+		catalog_ready = catalog.ready
+	}
+	for name in KEPT: state[name] = get(name)
+	Online.set_meta(STATE, state)
+
+func _restore_filters():
+	var boxes:Array = [search_box, author_box, tags_box]
+	for i in range(boxes.size()): boxes[i].text = restored.texts[i]
+	status_box.select(restored.status)
+	sort_box.select(restored.sort)
+	min_stars.value = restored.stars[0]
+	max_stars.value = restored.stars[1]
+	search_timer.stop() # Started by the star filters
+	direction_button.text = "Descending" if descending else "Ascending"
+	explicit_box.set_pressed_no_signal(restored.explicit)
+	notable_box.set_pressed_no_signal(restored.notable)
+	for i in restored.difficulties: difficulty_box.get_popup().set_item_checked(i, true)
+	_update_difficulty_text()
+
+func _restore_search():
+	var state:Dictionary = restored
+	restored = null
+	searched = true
+	# The Community results are positions in its list, which can have changed since
+	var outdated:bool = source != SOURCE_RHYTHIA and (state.catalog_version != catalog.version or state.catalog_ready != catalog.ready)
+	if state.changed or outdated: search()
+	elif state.loading: search(true)
+	else:
+		_show_maps(state.scroll)
+		_update_message()
 
 # --- Layout
 
@@ -470,7 +529,7 @@ func _on_catalog_progress(_loaded:int, _total:int):
 func _on_catalog_updated(moved:bool):
 	catalog_error = ""
 	# Don't pull the list away from someone who is further down in it
-	if searched and source != SOURCE_RHYTHIA and (moved or page == 1): search()
+	if searched and source != SOURCE_RHYTHIA and (moved or (page == 1 and scroll.scroll_vertical == 0)): search()
 
 func _on_catalog_failed(reason:String):
 	catalog_error = reason
@@ -666,7 +725,7 @@ func _number(data:Dictionary, key:String, default:float=0) -> float:
 
 # --- Cards
 
-func _show_maps():
+func _show_maps(scroll_to:int=0):
 	stop_preview()
 	cards = {}
 	cover_queue = []
@@ -679,6 +738,9 @@ func _show_maps():
 	# The cards get their positions at the end of the frame
 	yield(get_tree(), "idle_frame")
 	yield(get_tree(), "idle_frame")
+	if scroll_to != 0:
+		scroll.scroll_vertical = scroll_to
+		return # Scrolling loads the covers
 	_load_covers()
 
 func _add_card(map:Dictionary):

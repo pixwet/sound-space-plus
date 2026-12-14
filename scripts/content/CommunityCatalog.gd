@@ -23,6 +23,7 @@ var stars:Array = [] # Same order as maps
 var exact_stars:Array = [] # Whether the rating is from rhythia.com and not an estimate
 var search_texts:Array = []
 var ready:bool = false
+var version:int = 0 # Goes up when maps are no longer at the same indexes
 var syncing:bool = false
 var last_sync:int = -REFRESH_SECONDS
 
@@ -240,6 +241,7 @@ func _prepare(moved:bool):
 		stars[i] = known_stars[m[RHYTHIA_ID]] if exact_stars[i] else estimate_stars(m[NOTES], m[LENGTH], m[DIFFICULTY])
 		search_texts[i] = (m[TITLE] + "\n" + m[MAPPER]).to_lower()
 	ready = maps.size() != 0
+	if moved: version += 1
 	emit_signal("updated", moved)
 
 # --- Stars
