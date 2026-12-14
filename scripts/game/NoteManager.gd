@@ -65,6 +65,17 @@ var pushback_defaults:Dictionary = {
 	"never": 0.1
 }
 
+# The time of the next note to hit, for Rhythia.highlight_next_note. Notes at the same time are all highlighted.
+var highlighted_ms:float = -1
+
+func find_highlighted():
+	highlighted_ms = -1
+	if !Rhythia.highlight_next_note: return
+	for i in range(current_note, notes.size()):
+		if notes[i][2] == Globals.NSTATE_ACTIVE:
+			highlighted_ms = notes[i][1]
+			return
+
 func linstep(a:float,b:float,x:float):
 	if a == b: return float(x >= a)
 	return clamp(((x - a) / (b - a)),0,1)
@@ -76,6 +87,9 @@ func note_reposition(i:int):
 	var col:Color = notes[i][3]
 	var chaos_offset:Vector2 = notes[i][4]
 	var nt:Transform = notes[i][5]
+	if notems == highlighted_ms:
+		var highlight:Color = Rhythia.next_note_color
+		col = Color(highlight.r, highlight.g, highlight.b, col.a)
 	
 	var approachSpeed:float = approach_rate / speed_multi
 	
@@ -227,6 +241,7 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 				break
 	
 	last_reposition_ms = ms
+	find_highlighted()
 	
 	for i in range(max(current_note,rerun_start), notes.size()):
 		var notems:float = notes[i][1]

@@ -454,6 +454,8 @@ func _move_notes():
 		
 		var position:Vector2 = POSITIONS[i % POSITIONS.size()]
 		var color:Color = _note_color(i)
+		if Rhythia.highlight_next_note and i == next_note:
+			color = Color(Rhythia.next_note_color.r, Rhythia.next_note_color.g, Rhythia.next_note_color.b, color.a)
 		var alpha:float = Rhythia.note_opacity
 		if fade != 0 and rate > 0: alpha *= pow(_linstep(distance, distance * (1 - fade), z), 1.3)
 		if Rhythia.half_ghost: alpha = min(alpha, (0.2 + 0.8 * pow(_linstep(3.0 / 50 * rate, 12.0 / 50 * rate, z), 1.3)) * Rhythia.note_opacity)

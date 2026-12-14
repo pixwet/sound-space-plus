@@ -570,6 +570,8 @@ func get_spawn_distance():
 	return spawn_distance
 var do_note_pushback:bool = true # true; notes go past grid on miss, false; notes always vanish at grid
 var half_ghost:bool = false
+var highlight_next_note:bool = false
+var next_note_color:Color = Color(1,1,1)
 var note_spawn_effect:bool = false
 var note_size:float = 1
 var note_spin_x:float = 0
@@ -1274,6 +1276,10 @@ func load_saved_settings(saveFile:String = Globals.p("user://settings.json")):
 			hit_pitch_max = data.hit_pitch_max
 		if data.has("half_ghost"):
 			half_ghost = data.half_ghost
+		if data.has("highlight_next_note"):
+			highlight_next_note = data.highlight_next_note
+		if data.has("next_note_color"):
+			next_note_color = Color(data.next_note_color)
 
 		if data.has("language"):
 			language = data.language
@@ -1651,6 +1657,8 @@ func save_settings(saveFile:String = Globals.p("user://settings.json")):
 			sfx_2d = sfx_2d,
 			cursor_color_type = cursor_color_type,
 			half_ghost = half_ghost,
+			highlight_next_note = highlight_next_note,
+			next_note_color = scol(next_note_color),
 			note_spawn_effect = note_spawn_effect,
 			target_fps = Engine.target_fps,
 			disable_intro = disable_intro,
