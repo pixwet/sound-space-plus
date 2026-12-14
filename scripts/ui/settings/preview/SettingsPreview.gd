@@ -43,12 +43,31 @@ const WORLD_SETTINGS = ["disable_bg_effects", "glow", "bloom"]
 const TRAIL_SETTINGS = ["show_cursor", "cursor_trail", "smart_trail", "trail_detail", "trail_mode_opacity", "trail_mode_scale", "cursor_scale"]
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".bmp"]
 
+# Reading the files, creating the nodes and, most of all, compiling the shaders takes about two seconds in total.
+# Files are read on a thread. The rest can't leave the main thread, so it's cut into steps that wait for a quiet moment.
+enum { NOT_STARTED, LOADING, CREATING, REVEALING, READY }
+const SONG_SCENE = "res://scenes/song.tscn"
+const HUD_SCENE = "res://prefabs/game/HUD.tscn"
+const SCORE_SCENE = "res://assets/notefx/score/score.tscn"
+const QUIET_MS = 400 # How long after the last click, scroll or key press a step may start
+const SLOW_STEP_MS = 30 # Steps that took longer than this are followed by a break
+const BREAK_MS = 100
+
 onready var tabs:TabContainer = $"../S/F/TabContainer"
 
 var frame:Panel
 var container:ViewportContainer
 var viewport:Viewport
 var toggle:Button
+var cover:Label
+
+var stage:int = NOT_STARTED
+var waiting_for:Array = []
+var resources:Dictionary = {} # Kept, or every rebuild would read them from the disk again
+var hidden_parts:Array = [] # [node, its layers]
+var last_input:int = -QUIET_MS
+var next_step:int = 0
+var step_started:int = 0
 
 var song:Spatial
 var camera:Camera
@@ -74,6 +93,9 @@ var score_effect:Spatial
 
 var signatures:Dictionary = {}
 var until_check:float = 0
+var image_paths:Array = []
+var image_times:Dictionary = {} # path -> when the file was changed
+var next_image:int = 0
 var next_note:int = 0
 var last_color:Color = Color(1, 1, 1)
 
@@ -110,6 +132,22 @@ func _ready():
 	viewport.msaa = get_viewport().msaa
 	container.add_child(viewport)
 	
+	# The parts are already drawn below this while they are being prepared
+	cover = Label.new()
+	cover.theme = UI_THEME
+	cover.text = "Loading preview..."
+	cover.align = Label.ALIGN_CENTER
+	cover.valign = Label.VALIGN_CENTER
+	cover.add_color_override("font_color", Color(0.69, 0.69, 0.74))
+	var cover_style:StyleBoxFlat = StyleBoxFlat.new()
+	cover_style.bg_color = Color(0, 0, 0)
+	cover.add_stylebox_override("normal", cover_style)
+	cover.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	frame.add_child(cover)
+	
+	for image in ["custombg", "note", "hit", "miss", "cursor", "trail"]:
+		for extension in IMAGE_EXTENSIONS: image_paths.append(Globals.p("user://" + image + extension))
+	
 	toggle = Button.new()
 	toggle.theme = UI_THEME
 	toggle.focus_mode = FOCUS_NONE
@@ -130,12 +168,16 @@ func _on_toggle_pressed():
 
 func _process(delta:float):
 	_update_state()
-	if !frame.visible or !song: return
+	if !frame.visible: return
+	if stage != READY:
+		_prepare()
+		return
 	
+	_check_image()
 	until_check -= delta
 	if until_check <= 0:
 		until_check = 0.25
-		_apply_changes()
+		if _is_quiet(): _apply_changes(true)
 	_advance(delta)
 
 # --- Layout
@@ -157,17 +199,85 @@ func _update_state():
 		toggle.rect_size = Vector2(0, 26)
 		toggle.rect_position = position + Vector2(size.x - toggle.rect_size.x - 8, 8 if shown else size.y - 34)
 	
-	if shown == frame.visible and (song != null or !shown): return
+	if shown == frame.visible: return
 	frame.visible = shown
-	if shown:
-		if !song: _build()
-		viewport.add_child(song)
-	elif song and song.is_inside_tree(): viewport.remove_child(song)
+	if !song or stage < REVEALING: return # Not in the tree yet
+	if shown: viewport.add_child(song)
+	elif song.is_inside_tree(): viewport.remove_child(song)
 
 # --- Setup
 
+func _input(event:InputEvent):
+	if event is InputEventMouseButton or event is InputEventKey: last_input = OS.get_ticks_msec()
+
+# Rebuilding something takes long enough to be felt while clicking through the settings
+func _is_quiet() -> bool:
+	return OS.get_ticks_msec() - last_input >= QUIET_MS and !Input.is_mouse_button_pressed(BUTTON_LEFT)
+
+# Called every frame until everything is there. Does at most one thing at a time.
+func _prepare():
+	var now:int = OS.get_ticks_msec()
+	if step_started != 0:
+		if now - step_started > SLOW_STEP_MS: next_step = now + BREAK_MS
+		step_started = 0
+	
+	if stage == NOT_STARTED:
+		waiting_for = [
+			SONG_SCENE, HUD_SCENE, SCORE_SCENE, Rhythia.selected_space.path, Rhythia.selected_hit_effect.path, Rhythia.selected_miss_effect.path
+		]
+		if !("user://" in Rhythia.selected_mesh.path): waiting_for.append(Rhythia.selected_mesh.path)
+		for path in waiting_for: RQueue.queue_resource(path)
+		for path in image_paths: _check_image() # Once through all of them
+		stage = LOADING
+	elif stage == LOADING:
+		for i in range(waiting_for.size() - 1, -1, -1):
+			if !RQueue.is_ready(waiting_for[i]): continue
+			resources[waiting_for[i]] = RQueue.get_resource(waiting_for[i])
+			waiting_for.remove(i)
+		if waiting_for.size() == 0: stage = CREATING
+	elif now >= next_step and _is_quiet():
+		step_started = now
+		if stage == CREATING: _create_next()
+		else: _reveal_next()
+
+func _create_next():
+	if !song: _build()
+	elif _apply_changes(true): return
+	else:
+		# Every part that gets drawn for the first time can need a shader, so they are shown one by one
+		viewport.add_child(song)
+		spawn.ms = FIRST_NOTE - 100 # With notes on the screen
+		_advance(0)
+		_hide_parts(song)
+		stage = REVEALING
+
+func _hide_parts(node:Node):
+	if node in trail_parts: return # Look the same as the one they are copied from
+	if node is VisualInstance:
+		hidden_parts.append([node, node.layers])
+		node.layers = 0
+	for n in node.get_children(): _hide_parts(n)
+
+func _reveal_next():
+	if hidden_parts.size() != 0:
+		var part:Array = hidden_parts.pop_front()
+		if is_instance_valid(part[0]): part[0].layers = part[1]
+	elif signatures.get("effects_shown") == null:
+		signatures.effects_shown = true
+		var place:Vector3 = spawn.global_transform * Vector3(CENTER.x, CENTER.y, 0.002)
+		if Rhythia.show_hit_effect: hit_effect.duplicate().spawn(game, place, last_color, Rhythia.selected_hit_effect.id, false)
+		if Rhythia.show_miss_effect: miss_effect.duplicate().spawn(spawn, Vector3(CENTER.x, CENTER.y, 0.002), last_color, Rhythia.selected_miss_effect.id, true)
+		if Rhythia.score_popup: score_effect.duplicate().spawn(game, place, last_color, 50)
+	elif spawn.ms < FIRST_NOTE + NOTE_STEP * 2:
+		_advance(0.02) # Some things only show up once notes are hit
+	else:
+		_restart()
+		until_check = 0
+		cover.visible = false
+		stage = READY
+
 func _build():
-	song = load("res://scenes/song.tscn").instance()
+	song = resources[SONG_SCENE].instance()
 	camera = song.get_node("Camera")
 	var old_spawn:Node = song.get_node("Game/Spawn")
 	note_solid_mat = old_spawn.note_solid_mat
@@ -204,14 +314,11 @@ func _build():
 	square.surface_set_material(0, square_mat)
 	approach_squares.multimesh = _new_multimesh(square)
 	spawn_effect.multimesh = _new_multimesh(spawn_effect.multimesh.mesh)
-	score_effect = load("res://assets/notefx/score/score.tscn").instance()
+	score_effect = resources[SCORE_SCENE].instance()
 	
 	signatures = {}
 	spawn.ms = 0
 	next_note = 0
-	until_check = 0.25
-	# The HUD looks for the other nodes as soon as it's ready, so all of them go into the tree together
-	_apply_changes()
 
 func _new_multimesh(mesh:Mesh) -> MultiMesh:
 	var multimesh:MultiMesh = MultiMesh.new()
@@ -222,20 +329,48 @@ func _new_multimesh(mesh:Mesh) -> MultiMesh:
 	multimesh.visible_instance_count = 0
 	return multimesh
 
-func _apply_changes():
-	if _changed("world", WORLD_SETTINGS, [Rhythia.selected_space.id, Rhythia.selected_colorset.id], ["custombg"]): _build_world()
-	if _changed("hud", HUD_SETTINGS, [], []): _build_hud()
-	if _changed("notes", [], [Rhythia.selected_mesh.id], ["note"]): _build_notes()
-	if _changed("effects", [], [Rhythia.selected_hit_effect.id, Rhythia.selected_miss_effect.id], ["hit", "miss"]): _build_effects()
-	if _changed("cursor", TRAIL_SETTINGS, [], ["cursor", "trail"]): _build_cursor()
+# Rebuilds what has changed. Only the first such part if one_only is set. Returns whether there was any.
+func _apply_changes(one_only:bool=false) -> bool:
+	var found:bool = false
+	for part in ["world", "notes", "effects", "cursor", "hud"]:
+		if !_apply_change(part): continue
+		found = true
+		if one_only: break
+	return found
+
+func _apply_change(part:String) -> bool:
+	match part:
+		"world":
+			if !_changed(part, WORLD_SETTINGS, [Rhythia.selected_space.id, Rhythia.selected_colorset.id], ["custombg"]): return false
+			_build_world()
+		"notes":
+			if !_changed(part, [], [Rhythia.selected_mesh.id], ["note"]): return false
+			_build_notes()
+		"effects":
+			if !_changed(part, [], [Rhythia.selected_hit_effect.id, Rhythia.selected_miss_effect.id], ["hit", "miss"]): return false
+			_build_effects()
+		"cursor":
+			if !_changed(part, TRAIL_SETTINGS, [], ["cursor", "trail"]): return false
+			_build_cursor()
+		"hud":
+			if !_changed(part, HUD_SETTINGS, [], []): return false
+			_build_hud()
+	return true
+
+# One file per frame, as looking at all of them takes longer than a frame
+func _check_image():
+	var path:String = image_paths[next_image]
+	next_image = (next_image + 1) % image_paths.size()
+	var file:File = File.new()
+	if file.file_exists(path): image_times[path] = file.get_modified_time(path)
+	else: image_times.erase(path)
 
 func _changed(name:String, settings:Array, values:Array, images:Array) -> bool:
 	for s in settings: values.append(Rhythia.get(s))
-	var file:File = File.new()
 	for image in images:
 		for extension in IMAGE_EXTENSIONS:
 			var path:String = Globals.p("user://" + image + extension)
-			if file.file_exists(path): values.append(path + str(file.get_modified_time(path)))
+			if image_times.has(path): values.append(path + str(image_times[path]))
 	var signature:String = str(values)
 	if signatures.get(name) == signature: return false
 	signatures[name] = signature
@@ -270,11 +405,14 @@ func _build_hud():
 	for n in grid_transforms:
 		spawn.get_node(n).visible = true
 		spawn.get_node(n).transform = grid_transforms[n]
-	hud = load("res://prefabs/game/HUD.tscn").instance()
+	hud = resources[HUD_SCENE].instance()
 	hud.name = "HUD"
 	# An unfinished second playfield that loads the selected song, which there may not be
 	for n in ["ApproachVP", "ApproachHud"]:
 		if hud.has_node(n): hud.get_node(n).free()
+	# They only have flat things in them, and the buffers for anything else take long to create
+	for n in hud.get_children():
+		if n is Viewport: n.usage = Viewport.USAGE_2D
 	game.add_child(hud)
 	if song.is_inside_tree(): hud.update_static_values()
 
@@ -353,12 +491,7 @@ func _advance(delta:float):
 	
 	spawn.ms += min(delta, 0.1) * 1000
 	if spawn.ms > LENGTH:
-		spawn.ms = 0
-		next_note = 0
-		for value in ["hits", "misses", "total_notes", "combo", "lvl_progress", "score"]: game.set(value, 0)
-		game.combo_level = 1
-		game.energy = game.max_energy
-		hud.update_static_values()
+		_restart()
 	
 	_move_cursor(delta)
 	_judge_notes()
@@ -369,6 +502,14 @@ func _advance(delta:float):
 	for n in grid_colors:
 		spawn.get_node(n).get("material/0").albedo_color = Color.from_hsv(Rhythia.rainbow_t * 0.1, 0.65, 1) if Rhythia.rainbow_grid else grid_colors[n]
 	song.get_node("Camera/VHS").visible = Rhythia.vhs_shader
+
+func _restart():
+	spawn.ms = 0
+	next_note = 0
+	for value in ["hits", "misses", "total_notes", "combo", "lvl_progress", "score"]: game.set(value, 0)
+	game.combo_level = 1
+	game.energy = game.max_energy
+	hud.update_static_values()
 
 func _move_cursor(delta:float):
 	var i:int = int(max(0, ceil((spawn.ms - FIRST_NOTE) / NOTE_STEP)))
