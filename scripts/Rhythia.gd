@@ -660,6 +660,7 @@ var show_cursor:bool = true
 var show_accuracy_bar:bool = true
 var show_letter_grade:bool = true
 var show_pauses:bool = true
+var show_misses:bool = true
 var attach_hp_to_grid:bool = false
 var attach_timer_to_grid:bool = false
 var simple_hud:bool = false
@@ -1182,6 +1183,8 @@ func load_saved_settings(saveFile:String = Globals.p("user://settings.json")):
 			show_letter_grade = data.show_letter_grade
 		if data.has("show_pauses"):
 			show_pauses = data.show_pauses
+		if data.has("show_misses"):
+			show_misses = data.show_misses
 		if data.has("simple_hud"):
 			simple_hud = data.simple_hud
 		if data.has("faraway_hud"):
@@ -1643,6 +1646,7 @@ func save_settings(saveFile:String = Globals.p("user://settings.json")):
 			show_accuracy_bar = show_accuracy_bar,
 			show_letter_grade = show_letter_grade,
 			show_pauses = show_pauses,
+			show_misses = show_misses,
 			simple_hud = simple_hud,
 			faraway_hud = faraway_hud,
 			music_offset = music_offset,

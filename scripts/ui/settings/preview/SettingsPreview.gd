@@ -35,7 +35,7 @@ const HUD_SETTINGS = [
 	"timer_bg_canskip", "miss_flash_color", "pause_used_color", "miss_text_color", "pause_text_color", "score_text_color",
 	"grade_ss_saturation", "grade_ss_value", "grade_ss_shine", "grade_s_color", "grade_s_shine", "grade_a_color", "grade_b_color",
 	"grade_c_color", "grade_d_color", "grade_f_color", "enable_grid", "enable_border", "show_left_panel", "show_right_panel",
-	"show_letter_grade", "show_pauses", "show_accuracy_bar", "show_hp_bar", "show_timer", "attach_hp_to_grid", "attach_timer_to_grid",
+	"show_letter_grade", "show_pauses", "show_misses", "show_accuracy_bar", "show_hp_bar", "show_timer", "attach_hp_to_grid", "attach_timer_to_grid",
 	"simple_hud", "faraway_hud", "rainbow_hud", "show_config", "show_stats", "display_true_combo", "hitwindow_ms",
 	"note_hitbox_size", "friend_position", "mod_speed_level", "custom_speed"
 ]
