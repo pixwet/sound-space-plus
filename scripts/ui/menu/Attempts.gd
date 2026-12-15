@@ -133,19 +133,34 @@ func _show_attempts():
 		message.text = "Reading replays..."
 		return
 	
+	_update_message()
 	var list:Array = index.attempts.duplicate()
 	if sort_box.selected == 1: list.sort_custom(self, "_better")
-	if list.size() == 0:
+	var best = index.find_best()
+	for i in range(min(list.size(), MAX_ROWS)): _add_row(list[i], list[i] == best)
+
+func _update_message():
+	if index.attempts.size() == 0:
 		message.text = "No recorded attempts."
 		if !Rhythia.record_replays: message.text += " Turn on replay recording in the settings to have them listed here."
 		return
 	var passes:int = 0
-	for a in list:
+	for a in index.attempts:
 		if a.passed: passes += 1
-	message.text = "%d attempts, %d passed" % [list.size(), passes]
-	if list.size() > MAX_ROWS: message.text += " (showing %d)" % MAX_ROWS
-	var best = index.find_best()
-	for i in range(min(list.size(), MAX_ROWS)): _add_row(list[i], list[i] == best)
+	message.text = "%d attempts, %d passed" % [index.attempts.size(), passes]
+	if index.attempts.size() > MAX_ROWS: message.text += " (showing %d)" % MAX_ROWS
+
+# The first click only asks, and is forgotten once the mouse leaves the button
+func _on_delete_pressed(button:Button, attempt:Dictionary, panel:Control):
+	if button.text == "Delete":
+		button.text = "Sure?"
+		return
+	if !index.remove(attempt):
+		button.text = "Delete"
+		Globals.notify(Globals.NOTIFY_ERROR, "The replay could not be moved to the trash.", "Replay not deleted")
+		return
+	panel.queue_free() # The rest of the list stays where it is
+	_update_message()
 
 func _add_row(a:Dictionary, is_best:bool):
 	var accuracy:float = float(a.hits) / a.total
@@ -191,6 +206,12 @@ func _add_row(a:Dictionary, is_best:bool):
 	button.size_flags_vertical = SIZE_SHRINK_CENTER
 	button.connect("pressed", index, "watch", [a])
 	row.add_child(button)
+	var delete:Button = _button("Delete", 80)
+	delete.size_flags_vertical = SIZE_SHRINK_CENTER
+	delete.hint_tooltip = "Moves the replay to the trash. Your personal best stays."
+	delete.connect("pressed", self, "_on_delete_pressed", [delete, a, panel])
+	delete.connect("mouse_exited", delete, "set_text", ["Delete"])
+	row.add_child(delete)
 	rows.add_child(panel)
 
 func _cell(row:HBoxContainer, text:String, width:float, color:Color) -> Label:

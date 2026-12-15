@@ -12,6 +12,7 @@ func _ready():
 	# The page is further down in the tree, so it isn't set up yet
 	yield(get_tree(), "idle_frame")
 	page.index.connect("loaded", self, "_update")
+	page.index.connect("removed", self, "_update")
 	_update()
 
 func _update(_v=null):

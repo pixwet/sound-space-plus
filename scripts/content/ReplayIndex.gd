@@ -4,6 +4,7 @@ extends Node
 # Replays only store single hits and misses, so summaries are cached to not read every file again.
 
 signal loaded
+signal removed
 
 const CACHE_PATH = "user://replay_cache.json"
 const CACHE_VERSION = 1
@@ -92,6 +93,16 @@ func find_best():
 		if a.combo == pb.max_combo: return a
 		if best == null: best = a # Old personal bests have no combo
 	return best
+
+# Moves the replay to the system's trash, so it can still be brought back. Returns whether that worked.
+func remove(attempt:Dictionary) -> bool:
+	if OS.move_to_trash(ProjectSettings.globalize_path(attempt.path)) != OK: return false
+	attempts.erase(attempt)
+	cache.erase(attempt.path.get_file())
+	cache_changed = true
+	_save_cache()
+	emit_signal("removed")
+	return true
 
 func watch(attempt:Dictionary):
 	var menu:Node = get_viewport().get_node("Menu")
