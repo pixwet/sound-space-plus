@@ -67,6 +67,8 @@ func _process(delta):
 func show_pb(_s=null):
 	if Rhythia.selected_song != null:
 		var pb = Rhythia.get_best()
+		# Left before the first note: nothing was played
+		if pb and !pb.has_passed and pb.hit_notes == 0 and pb.total_notes <= 1: pb = null
 		if pb:
 			visible = true
 			var misses = pb.total_notes - pb.hit_notes
@@ -126,6 +128,9 @@ func _ready():
 	$NewBest.stream = Rhythia.pb_snd
 	if $NewBest.stream != Rhythia.normal_pb_sound:
 		$NewBest.pitch_scale = 1
+	# Left before the first note: there is no result to show or keep
+	if Rhythia.just_ended_song and Rhythia.song_end_type != Globals.END_PASS and Rhythia.song_end_hits + Rhythia.song_end_misses == 0:
+		Rhythia.just_ended_song = false
 	visible = Rhythia.just_ended_song
 	if Rhythia.just_ended_song:
 		var is_best:bool = Rhythia.do_pb_check_and_set()
