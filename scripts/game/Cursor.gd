@@ -90,6 +90,33 @@ func move_cursor_abs(mdel:Vector2):
 	drift_cursor(rx,ry,cx,cy)
 
 
+# Tablet mode. Captured, the engine works out how far the mouse moved itself, which breaks with tablets that report
+# where the pen is: they are measured against the wrong screen, so each axis gets its own speed and the cursor jumps.
+# Here the cursor stays free and the distance comes from where the pen is from one event to the next.
+const TABLET_PAUSE_MS = 100 # A longer break means the pen was lifted, and may come down somewhere else
+
+var tablet_last:Vector2
+var tablet_time:int = -1
+var tablet_event:InputEvent
+var tablet_move:Vector2
+
+func uses_free_mouse() -> bool:
+	return Rhythia.absolute_mode or Rhythia.tablet_mode
+
+# How far the pen moved with this event, in pixels. Can be asked again for the same event.
+func get_tablet_relative(event:InputEventMouseMotion) -> Vector2:
+	if event == tablet_event: return tablet_move
+	var now:int = OS.get_ticks_msec()
+	tablet_move = Vector2()
+	if tablet_time != -1 and now - tablet_time <= TABLET_PAUSE_MS: tablet_move = event.position - tablet_last
+	tablet_last = event.position
+	tablet_time = now
+	tablet_event = event
+	return tablet_move
+
+func get_relative(event:InputEventMouseMotion) -> Vector2:
+	return get_tablet_relative(event) if Rhythia.tablet_mode else event.relative
+
 onready var absCamera = get_node("../../../AbsCamera")
 func get_absolute_position():
 	absCamera.fov = Rhythia.get("fov")
@@ -116,17 +143,18 @@ func _input(event:InputEvent):
 		elif !Rhythia.get("cam_unlock") and move_mode == C_MOUSE:
 			visible = true
 			if (event is InputEventMouseMotion):
-				face = event.relative
+				var relative:Vector2 = get_relative(event)
+				face = relative
 				if Rhythia.invert_mouse:
 					if Rhythia.absolute_mode:
 						move_cursor_abs(get_absolute_position() * -1)
 					else:
-						move_cursor((event.relative * 0.018 * Rhythia.sensitivity / Rhythia.render_scale) * -1)
+						move_cursor((relative * 0.018 * Rhythia.sensitivity / Rhythia.render_scale) * -1)
 				else:
 					if Rhythia.absolute_mode:
 						move_cursor_abs(get_absolute_position())
 					else:
-						move_cursor(event.relative * 0.018 * Rhythia.sensitivity / Rhythia.render_scale)
+						move_cursor(relative * 0.018 * Rhythia.sensitivity / Rhythia.render_scale)
 
 		if (event is InputEventScreenDrag):
 			$VisualPos.visible = true
@@ -166,7 +194,7 @@ func _process(delta):
 		if mt == 2:
 			Input.set_custom_mouse_cursor(load("res://assets/images/ui/blank.png"))
 			Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
-			if Rhythia.absolute_mode:
+			if uses_free_mouse():
 				Input.set_mouse_mode(Input.MOUSE_MODE_CONFINED)
 			else:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
@@ -237,7 +265,7 @@ func _ready():
 	if !Rhythia.show_cursor: visible = false
 
 	if !Rhythia.replaying:
-		if not Rhythia.absolute_mode:
+		if not uses_free_mouse():
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CONFINED)

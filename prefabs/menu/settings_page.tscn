@@ -689,6 +689,26 @@ flat = true
 script = ExtResource( 54 )
 target = "absolute_mode"
 
+[node name="TabletMode" type="CheckBox" parent="TabContainer/Gameplay/Camera/Group/H"]
+margin_top = 36.0
+margin_right = 330.0
+margin_bottom = 64.0
+rect_min_size = Vector2( 0, 28 )
+hint_tooltip = "for drawing tablets that move the cursor wrong without Absolute Mode: the pen moves the cursor like a mouse, and lifting it leaves the cursor where it is"
+theme = ExtResource( 1 )
+custom_colors/font_color_disabled = Color( 0.898039, 0.94902, 1, 1 )
+custom_colors/font_color_focus = Color( 0.898039, 0.94902, 1, 1 )
+custom_colors/font_color_hover_pressed = Color( 0.898039, 0.94902, 1, 1 )
+custom_colors/font_color = Color( 0.898039, 0.94902, 1, 1 )
+custom_colors/font_color_hover = Color( 0.898039, 0.94902, 1, 1 )
+custom_colors/font_color_pressed = Color( 0.898039, 0.94902, 1, 1 )
+custom_fonts/font = SubResource( 4 )
+action_mode = 0
+text = "Tablet Mode"
+flat = true
+script = ExtResource( 54 )
+target = "tablet_mode"
+
 [node name="IgnoreController" type="CheckBox" parent="TabContainer/Gameplay/Camera/Group/H"]
 margin_top = 68.0
 margin_right = 330.0

@@ -621,6 +621,7 @@ func get_cam_unlock():
 	return cam_unlock
 var lock_mouse:bool = true
 var absolute_mode:bool = false
+var tablet_mode:bool = false
 var absolute_scale:float = 1
 var edge_drift:float = 0
 var disable_intro:bool = false
@@ -1129,6 +1130,8 @@ func load_saved_settings(saveFile:String = Globals.p("user://settings.json")):
 			lock_mouse = data.lock_mouse
 		if data.has("absolute_mode"):
 			absolute_mode = data.absolute_mode
+		if data.has("tablet_mode"):
+			tablet_mode = data.tablet_mode
 		if data.has("absolute_scale"):
 			absolute_scale = data.absolute_scale
 		if data.has("cursor_trail"):
@@ -1623,6 +1626,7 @@ func save_settings(saveFile:String = Globals.p("user://settings.json")):
 			show_hit_effect = show_hit_effect,
 			lock_mouse = lock_mouse,
 			absolute_mode = absolute_mode,
+			tablet_mode = tablet_mode,
 			absolute_scale = absolute_scale,
 			cursor_trail = cursor_trail,
 			trail_detail = trail_detail,

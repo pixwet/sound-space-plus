@@ -64,8 +64,9 @@ var pitch = 0
 func _input(event):
 	if Rhythia.get("cam_unlock") and !Rhythia.replaying and !Rhythia.absolute_mode:
 		if (event is InputEventMouseMotion) or (event is InputEventScreenDrag):
-			yaw = fmod(yaw - event.relative.x * Rhythia.sensitivity * 0.2, 360)
-			pitch = max(min(pitch - event.relative.y * Rhythia.sensitivity * 0.2, 89), -89)
+			var relative:Vector2 = cursor.get_relative(event) if event is InputEventMouseMotion else event.relative
+			yaw = fmod(yaw - relative.x * Rhythia.sensitivity * 0.2, 360)
+			pitch = max(min(pitch - relative.y * Rhythia.sensitivity * 0.2, 89), -89)
 			rotation = Vector3(deg2rad(pitch), deg2rad(yaw), 0)
 
 func _ready():
