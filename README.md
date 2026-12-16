@@ -133,11 +133,25 @@ The auto-updater asks GitHub for the latest release of `application/networking/g
 release's tag isn't the game's `application/config/version`, it offers the update, downloads the release's `windows.zip`
 or `linux.zip` and takes `SoundSpacePlus.pck` from the root of it.
 
-1. Set `config/version` in `project.godot` to the new version, for example `dec16-2026`, and commit it.
-2. Make the zips. The two folders hold the files of the official `windows.zip` and `linux.zip`:
-   ```sh
-   python tools/make_release.py <official SoundSpacePlus.pck> <windows folder> <linux folder> <output folder>
-   ```
-3. Make a GitHub release whose tag is exactly that version, and attach `windows.zip` and `linux.zip` with those names.
+`tools/release.py` does the whole release:
 
-The tag and the version have to match, or every copy of the game, the new one included, keeps offering the update.
+```sh
+python tools/release.py --dry-run   # only builds the zips into build/release/<tag>
+python tools/release.py             # builds and publishes
+```
+
+1. It picks the tag from today's date, like `dec16-2026`. A second release on the same day gets `dec16-2026-a`, then
+   `-b`.
+2. It sets `config/version` in `project.godot` to that tag and commits it as `Release <tag>`.
+3. It builds the `.pck` on top of the official `jun21-2026` release, whose files it downloads once into `build/official`
+   and checks against their SHA-256, and makes `windows.zip` and `linux.zip`.
+4. It pushes the branch and the tag to the git remote of `application/networking/github_repo`, creates the GitHub release
+   with the commits since the last release as its notes, and uploads both zips.
+
+It needs a clean working tree, a git remote for the repository and a GitHub token that can write to it: the
+`GITHUB_TOKEN` or `GH_TOKEN` environment variable, `gh auth token`, or the credentials git already uses for github.com.
+If it stops halfway, run it again on the same day and it finishes that release.
+
+To make the zips by hand, use `tools/make_release.py <official SoundSpacePlus.pck> <windows folder> <linux folder>
+<output folder>` and make a release whose tag is exactly `config/version`. The tag and the version have to match, or
+every copy of the game, the new one included, keeps offering the update.

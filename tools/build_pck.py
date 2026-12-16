@@ -105,23 +105,29 @@ def changed_files(commit):
     return sorted(set(git("diff", "--name-only", commit) + git("ls-files", "--others", "--exclude-standard")))
 
 
-def main():
-    if len(sys.argv) not in (3, 4):
-        sys.exit(__doc__)
-    header, files = read_pck(Path(sys.argv[1]))
-    for name in changed_files(sys.argv[3] if len(sys.argv) == 4 else RELEASE_COMMIT):
+def build(release_pck, output, commit=RELEASE_COMMIT, overrides=None, quiet=False):
+    """overrides: PROJECT_STRINGS values to use instead of the ones in project.godot"""
+    header, files = read_pck(Path(release_pck))
+    for name in changed_files(commit):
         source, target = ROOT / name, "res://" + name
         if source.suffix not in (".gd", ".tscn", ".tres"):
-            print("skipped ", name)
+            if not quiet: print("skipped ", name)
             continue
         # Compiled scripts are reached through a .remap, which has to go as well
         for old in (target, target + ".remap", target + "c"):
             files.pop(old, None)
         if source.exists():
             files[target] = source.read_bytes()
-        print("replaced" if source.exists() else "removed ", name)
-    files["res://project.binary"] = patch_project(files["res://project.binary"], project_strings())
-    write_pck(Path(sys.argv[2]), header, files)
+        if not quiet: print("replaced" if source.exists() else "removed ", name)
+    values = {**project_strings(), **(overrides or {})}
+    files["res://project.binary"] = patch_project(files["res://project.binary"], values)
+    write_pck(Path(output), header, files)
+
+
+def main():
+    if len(sys.argv) not in (3, 4):
+        sys.exit(__doc__)
+    build(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else RELEASE_COMMIT)
 
 
 if __name__ == "__main__":
