@@ -1,117 +1,143 @@
-# Sound Space Plus
+# Sound Space Plus (pixwet's fork)
 > "Rhyt-Rhythmia"
 >
 > - Edward "BTMC" Ling, 2024
 
 > [!CAUTION]
-> CAPO Games and rhythia.com are not affiliated nor supported by us! We do, however, support any modification of our logos/content in the client source because of our [license](https://github.com/David20122/sound-space-plus/blob/nightly/LICENSE.txt)!
+> CAPO Games and rhythia.com are not affiliated nor supported by us! We do, however, support any modification of our logos/content in the client source because of our [license](LICENSE.txt)!
 
-While you're here, join our discord in [here](https://discord.gg/rhythia)
+This is a fork of [Rhythia/sound-space-plus](https://github.com/Rhythia/sound-space-plus) with online map downloads,
+better replays and a few more settings. See the [changelog](CHANGELOG.md) for everything that's different. The official
+game's discord is [here](https://discord.gg/rhythia).
 
 # Table of contents
-(Stuff you will see in this README)
 
+- [What's new](#new)
 - [Downloading the game](#dl)
-    - [Important info before Downloading](#dl-imp)
-        - [Windows](#dl-win)
-        - [Linux](#dl-penguin)
-        - [Android](#dl-phone)
-    - [Making SSP executable on Linux](#dl-linuxfix)
+    - [Windows](#dl-win)
+    - [Linux](#dl-penguin)
+- [Moving from Rhythia Plus](#import)
 - [Troubleshooting](#tr)
-- [User Folder location](#usr)
+- [User folder location](#usr)
 - [Updating the game](#upd)
-- [Developer zone](#dev)
+- [Development](#dev)
+    - [Building without the Godot editor](#dev-build)
+    - [Making a release](#dev-release)
 
-# Downloading and playing the game <a href="#dl-title" id="dl"/>
+# What's new <a id="new"/>
 
-## IMPORTANT! <a href="#dl-main" id="dl-imp"/>
+- **Online maps:** search rhythia.com and the community server from the game, listen to the music, and download maps
+  straight into the game.
+- **`.rhm` and `.phxm` maps** from Rhythia Plus can be added like any other map.
+- **Replays:** a list of all your attempts on a map, the replay of your best one, seeking with the progress bar, and the
+  cursor mode, sensitivity and device each one was played with.
+- **Map sorting** by plays, last played, best result, length and more.
+- **Settings:** a live preview, Tablet Mode for drawing tablets, Highlight Next Note, Show Pauses and Show Misses, and a
+  button to import everything from Rhythia Plus.
 
-- There's no point in git cloning this repository.
+The [changelog](CHANGELOG.md) has the full list, and the [settings manual](docs/SettingsManual.md) explains the settings.
 
-  - Head to the [releases tab](https://github.com/David20122/sound-space-plus/releases) to Download this game.
+# Downloading and playing the game <a id="dl"/>
 
-- As of the Apr16 Update, Androids don't have a User Folder, this is temporary and will be changed in the future.
+There's no point in cloning this repository to play: download the game from the
+[releases](https://github.com/pixwet/sound-space-plus/releases/latest).
 
-### For Windows users: <a href="#dl-main" id="dl-win"/>
+### For Windows users: <a id="dl-win"/>
 
-- In [releases](https://github.com/David20122/sound-space-plus/releases), press on the `windows.zip` folder to download it
+- Download `windows.zip` from the [latest release](https://github.com/pixwet/sound-space-plus/releases/latest).
+- Extract it to a folder of its own and run `SoundSpacePlus.exe`.
 
-- Once downloaded, do the following:
-  - Right click the folder and extract it to either a custom folder [RECOMMENDED] or the folder you downloaded to [NOT RECOMMENDED]. Alternatively, you can open the zip file and drag the contents inside to a custom folder.
-  - Run SoundSpacePlus.exe to play this, easy I know.
+### For Linux users: <a id="dl-penguin"/>
 
-### For Linux users: <a href="#dl-main" id="dl-penguin"/>
-
-- In [releases](https://github.com/David20122/sound-space-plus/releases), press on the `linux.zip` folder to download it
-
-- Once downloaded do the following:
-  - If you have a GUI File Explorer:
-    - In Downloads, right click and extract the files like on Windows OR open the zip and extract it
-  - If you don't have a GUI File Explorer:
-    - Download your game normally and `cd` to your Downloads folder (usually `cd ~/Downloads`)
-    - Inside your downloads folder type: `mkdir SSP && unzip linux.zip -d SSP/` to make a SSP directory and unzip linux.zip to that directory (REMEMBER TO INSTALL THE UNZIP PACKAGE USING YOUR PACKAGE MANAGER!!!)
-    
-### For Android Users: <a href="#dl-main" id="dl-phone"/>
-
-- Download gles2 on older devices, or gles3 on newer devices
-- Install the apk on your phone
-
-## If you can't execute your game on Linux <a href="#dl-trouble" id="dl-linuxfix"/>
-
-- Open your terminal and do the following:
+- Download `linux.zip` from the [latest release](https://github.com/pixwet/sound-space-plus/releases/latest).
+- Extract it to a folder of its own, for example with `mkdir SSP && unzip linux.zip -d SSP/`, and run
+  `SoundSpacePlus.x86_64`.
+- If it doesn't start, make it executable:
 ```bash
-$ cd ~/DIRECTORY_OF_YOUR_SSP_FOLDER
-$ sudo chmod +x SoundSpacePlus.x86_64
-# Alternatively you can use
-# sudo chmod 777 SoundSpacePlus.x86.64
+cd ~/DIRECTORY_OF_YOUR_SSP_FOLDER
+chmod +x SoundSpacePlus.x86_64
 ```
 
-# Troubleshooting <a href="#tlsh-title" id="tr"/>
+Android and macOS builds aren't made for this fork.
 
-As everything you download online, executing may or may not work.
+# Moving from Rhythia Plus <a id="import"/>
 
-- [WINDOWS ONLY] If the game closes by itself
-  - Download and install [vc_redist](https://aka.ms/vs/17/release/vc_redist.x64.exe)
-  - Open the game.
-  - If your game still doesn't work, head to the [Discord](https://discord.gg/ssp) and head to the support channel.
-  
-  
-# User folder location <a href="#usr-title" id="usr"/>
+Open the settings and press **Import from Rhythia** at the top. The game finds the user folder of Rhythia Plus (or of
+Rhythia) by itself, or asks you to pick it. You can bring over everything, or only maps and replays:
 
-- Windows:
+- **Maps** that are already installed aren't added twice, so importing again only adds new ones.
+- **Replays** show up in the attempts list with their dates. Personal bests aren't brought over.
+- **Settings:** sensitivity, approach rate, spawn distance, FOV, parallax, cursor, volume, colors, meshes and Highlight
+  Next Note. Your settings from before are saved as the `before_import` profile, so you can go back with Select Profile.
 
-`%appdata%\SoundSpacePlus`
+# Troubleshooting <a id="tr"/>
 
-- Linux:
+- [WINDOWS ONLY] If the game closes by itself, install [vc_redist](https://aka.ms/vs/17/release/vc_redist.x64.exe) and
+  open the game again.
+- If a drawing tablet moves the cursor too fast in one direction and too slow in the other, turn on **Tablet Mode** in
+  the Gameplay settings (or Absolute Mode).
+- If something goes wrong, the log is in the `logs` folder of the [user folder](#usr). Attach `godot.log` when you
+  report a problem in the [issues](https://github.com/pixwet/sound-space-plus/issues).
 
-`~/.local/share/SoundSpacePlus`
+# User folder location <a id="usr"/>
 
-- Android:
+- Windows: `%appdata%\SoundSpacePlus`
+- Linux: `~/.local/share/SoundSpacePlus`
 
-Currently not available (Apr16 update)
+You can also open it from the settings with the Open User Folder button. Your maps, replays, personal bests and settings are
+there, so updating or reinstalling the game doesn't touch them.
 
-### Alternatively you can access the user folder if you go into settings and press User Folder
+# Updating your game <a id="upd"/>
 
-# Updating your game <a href="#upd-title" id="upd"/>
+The game checks this repository for a new release when it starts, and you can check by hand with **Check for Updates**
+in the settings. Updating replaces `SoundSpacePlus.pck` next to the game and restarts it. To turn this off, use
+**Disable Auto-Updater** in Replays & Misc.
 
-As the time goes, we all have the necessity to update what's old correct?
+To update by hand, download the [latest release](https://github.com/pixwet/sound-space-plus/releases/latest) and
+replace the files in your game folder.
 
-### Here's how you do it then.
+# Development <a id="dev"/>
 
-- Head to the [latest version of the game](https://github.com/David20122/sound-space-plus/releases/latest) and Download it
-- On the location where your folder is delete or replace every file inside it
-  - Keep in mind that you <ins>**__DON'T__**</ins> lose your passes, replays or maps when update the game, those are located in the [user folder](#usr)
-  - [Apr25 Update] Windows and Linux users now have an integrated auto-updater as of the Apr25 update. Android and MacOS auto-updaters will come soon. [Click here to access the latest releases with auto-updaters](https://github.com/krmeet/sound-space-plus/releases/latest)
-- And you're done. You are now up-to-date.
-
-# Development <a href="dev-title" id="dev"/>
-After cloning the repository download the Discord Game SDK and put the following files into addons/discord_game_sdk:  
-- `discord_game_sdk.dll`  
-- `discord_game_sdk.dylib`  
-- `discord_game_sdk.so` (__rename to `libdiscord_game_sdk.so`__)  
+After cloning the repository download the Discord Game SDK and put the following files into addons/discord_game_sdk:
+- `discord_game_sdk.dll`
+- `discord_game_sdk.dylib`
+- `discord_game_sdk.so` (__rename to `libdiscord_game_sdk.so`__)
 
 Don't forget to fetch the big files that are missing using
 ```sh
-$ git lfs fetch --all
-$ git lfs pull
+git lfs fetch --all
+git lfs pull
 ```
+
+The game uses Godot 3.6.
+
+## Building without the Godot editor <a id="dev-build"/>
+
+`tools/build_pck.py` takes the `SoundSpacePlus.pck` of the official `jun21-2026` release and puts the scripts and text
+scenes that changed since that release into it. The game's engine runs plain `.gd` and `.tscn` files, so no editor is
+needed.
+
+```sh
+python tools/build_pck.py <official SoundSpacePlus.pck> <new SoundSpacePlus.pck>
+```
+
+Put the new `.pck` next to the `.exe` or `.x86_64` of the official release. Two things can't be updated this way:
+
+- new assets that Godot has to import, like images, sounds and translations;
+- `project.godot`, except for `application/config/version` and `application/networking/github_repo`, which the script
+  copies into the `.pck`.
+
+## Making a release <a id="dev-release"/>
+
+The auto-updater asks GitHub for the latest release of `application/networking/github_repo` in `project.godot`. If that
+release's tag isn't the game's `application/config/version`, it offers the update, downloads the release's `windows.zip`
+or `linux.zip` and takes `SoundSpacePlus.pck` from the root of it.
+
+1. Set `config/version` in `project.godot` to the new version, for example `dec16-2026`, and commit it.
+2. Make the zips. The two folders hold the files of the official `windows.zip` and `linux.zip`:
+   ```sh
+   python tools/make_release.py <official SoundSpacePlus.pck> <windows folder> <linux folder> <output folder>
+   ```
+3. Make a GitHub release whose tag is exactly that version, and attach `windows.zip` and `linux.zip` with those names.
+
+The tag and the version have to match, or every copy of the game, the new one included, keeps offering the update.

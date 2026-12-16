@@ -58,3 +58,34 @@ Then, divide your new spawn distance by your approach time, and set that as your
 `SD = AD * 0.5`  
 `AR = (AD * 0.5) / AT`  
 (Note: SD and AR refer to the previously mentioned SSP settings, and AD and AT refer to Vulnus's Approach Distance and Time, respectively)
+
+## Cursor input
+**Settings:** Sensitivity, Absolute Mode, Absolute Scale, Tablet Mode
+
+By default the cursor moves like in a shooter: the game locks your mouse and moves the cursor by how far the mouse moved, times your Sensitivity.
+
+- **Absolute Mode** puts the cursor where your mouse is on the screen instead. Absolute Scale multiplies how far the cursor goes from the middle for the same mouse position.
+- **Tablet Mode** is for drawing tablets that move the cursor wrong without Absolute Mode: too fast up and down and stuck left and right, or the other way around. The game stops locking the mouse and moves the cursor by how far the pen moved, times your Sensitivity, so it feels like a mouse. Lifting the pen and putting it down somewhere else leaves the cursor where it is. Sensitivity works differently than without it, so start somewhere around 0.5 to 1. It's best to map the tablet's area to the monitor the game is on in the tablet's driver.
+
+Each replay records the cursor mode, the sensitivity (or the absolute scale) and the devices that moved the cursor. You can see them in the attempts list and while watching the replay. A pen is only told apart from a mouse when the tablet driver gives the game the pen's pressure or tilt.
+
+## HUD
+**Settings:** Show Pauses, Show Misses
+
+These hide the pause counter on the left panel and the miss counter on the right one. With Simple HUD the side panels only show pauses and misses, so turning one off hides that panel completely.
+
+## Highlight Next Note
+**Settings:** Highlight Next Note, Next Note Color
+
+Colors the next note you have to hit with Next Note Color. When several notes come at the same time, all of them are colored. Transparency and the fade-in stay the same, only the color changes.
+
+## Settings preview
+The empty space on the settings page shows a live preview of the game with your current settings: moving notes, the cursor, the HUD and the background. It loads in the background after the settings open, so it can take a few seconds the first time, and heavy backgrounds take longer.
+
+## Import from Rhythia
+The **Import from Rhythia** button at the top of the settings brings over maps, replays and settings from Rhythia Plus (or Rhythia). Before changing anything it saves your current settings as the `before_import` profile, which you can go back to with Select Profile. See the [README](../README.md#import) for what is brought over.
+
+## Updates
+**Settings:** Check for Updates, Disable Auto-Updater
+
+The game looks for a newer release of [pixwet/sound-space-plus](https://github.com/pixwet/sound-space-plus/releases) when it starts. Disable Auto-Updater (in Replays & Misc) stops that; Check for Updates still works.
