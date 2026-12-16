@@ -206,6 +206,11 @@ func _add_row(a:Dictionary, is_best:bool):
 	button.size_flags_vertical = SIZE_SHRINK_CENTER
 	button.connect("pressed", index, "watch", [a])
 	row.add_child(button)
+	var show:Button = _button("Open in explorer", 140)
+	show.size_flags_vertical = SIZE_SHRINK_CENTER
+	show.hint_tooltip = "Shows the replay file in your file manager"
+	show.connect("pressed", index, "show_in_file_manager", [a])
+	row.add_child(show)
 	var delete:Button = _button("Delete", 80)
 	delete.size_flags_vertical = SIZE_SHRINK_CENTER
 	delete.hint_tooltip = "Moves the replay to the trash. Your personal best stays."

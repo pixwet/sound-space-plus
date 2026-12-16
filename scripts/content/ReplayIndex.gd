@@ -104,6 +104,21 @@ func remove(attempt:Dictionary) -> bool:
 	emit_signal("removed")
 	return true
 
+# Opens the file manager with the replay selected, or at least its folder
+func show_in_file_manager(attempt:Dictionary):
+	var path:String = ProjectSettings.globalize_path(attempt.path)
+	if OS.has_feature("Windows"):
+		OS.execute("explorer.exe", ["/select," + path.replace("/", "\\")], false)
+		return
+	if OS.has_feature("X11"):
+		var uri:String = "file://" + path.percent_encode().replace("%2F", "/")
+		var args:Array = [
+			"--session", "--dest=org.freedesktop.FileManager1", "--type=method_call", "/org/freedesktop/FileManager1",
+			"org.freedesktop.FileManager1.ShowItems", "array:string:" + uri, "string:"
+		]
+		if OS.execute("dbus-send", args, true) == 0: return
+	OS.shell_open(path.get_base_dir())
+
 func watch(attempt:Dictionary):
 	var menu:Node = get_viewport().get_node("Menu")
 	if menu.black_fade_target: return # Already leaving the menu
