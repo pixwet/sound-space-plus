@@ -222,6 +222,9 @@ func read_data(from_path:String=""):
 			debug_txt.trig_amt = triggers.size()
 			update_debug_text()
 			
+			# Signals and positions are used up while the replay plays, and jumping back needs them again
+			all_triggers = triggers.duplicate(true)
+			all_cursor_positions = cursor_positions.duplicate()
 			print("nr: ",note_results.size())
 			print("cur: ",cursor_positions.size())
 			print("tr: ",triggers.size())
@@ -273,6 +276,15 @@ func read_data(from_path:String=""):
 			loaded = true
 
 # Playback
+var all_triggers:Array = []
+var all_cursor_positions:Array = []
+
+func rewind():
+	triggers = all_triggers.duplicate(true)
+	cursor_positions = all_cursor_positions.duplicate()
+	last_pos_offset = 0
+	last_ms = -100000000000
+
 var last_ms:float = -100000000000
 var last_pos_offset:int = 0
 

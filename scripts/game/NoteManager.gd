@@ -281,13 +281,13 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 				if !Rhythia.replaying and Rhythia.record_replays:
 					Rhythia.replay.note_miss(i)
 				notes[i][2] = Globals.NSTATE_MISS
-				if Rhythia.play_miss_snd: 
+				if Rhythia.play_miss_snd and !seeking:
 					if Rhythia.sfx_2d:
 						$Miss2D.play()
 					else:
 						$Miss.transform = notes[i][5]
 						$Miss.play()
-				if Rhythia.show_miss_effect:
+				if Rhythia.show_miss_effect and !seeking:
 					var pos:Vector3 = Vector3(
 						notes[i][5].origin.x,
 						notes[i][5].origin.y,
@@ -314,14 +314,14 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 #						sfx.transform = notes[i][5]
 #					sfx.connect("finished", sfx, "queue_free")
 #					if Rhythia.hit_pitch: sfx.pitch_scale = rand_range(Rhythia.hit_pitch_min,Rhythia.hit_pitch_max)
-				if Rhythia.play_hit_snd:
+				if Rhythia.play_hit_snd and !seeking:
 					SFXManager.play_hitsfx(notes[i][5])
 				var pos:Vector3 = Vector3(
 					$Cursor.global_transform.origin.x,
 					$Cursor.global_transform.origin.y,
 					0.002
 				)
-				if Rhythia.show_hit_effect and !Rhythia.visual_mode:
+				if Rhythia.show_hit_effect and !Rhythia.visual_mode and !seeking:
 					if !Rhythia.hit_effect_at_cursor:
 						pos.x = (global_transform * notes[i][5]).origin.x
 						pos.y = (global_transform * notes[i][5]).origin.y
@@ -329,7 +329,7 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 					hitEffect.duplicate().spawn(get_parent(),pos,notes[i][3],hit_id,false)
 				emit_signal("hit",notes[i][3])
 				var score:int = get_parent().hit(notes[i][3])
-				if Rhythia.score_popup:
+				if Rhythia.score_popup and !seeking:
 					scoreEffect.duplicate().spawn(get_parent(),pos,notes[i][3],score)
 
 				prev_ms = notems
@@ -681,7 +681,36 @@ func _process(delta:float):
 	var u = OS.get_ticks_usec()
 	delta = float(u - last_usec) / 1_000_000.0
 	last_usec = u
-	
+	advance(delta)
+
+# --- Replays can jump to another time, by going back to the start if needed and then running the game quickly up to it
+
+var seeking:bool = false # No sounds, effects or music while it runs quickly
+
+func _play_music(position:float):
+	if !seeking: $Music.play(position)
+
+func rewind():
+	ms = Rhythia.start_offset - (3000 * speed_multi)
+	rms = 0
+	current_note = 0
+	prev_ms = -100000
+	next_ms = notes[0][1] if notes.size() != 0 else 0
+	pause_state = 0
+	pause_cooldown = 0
+	pause_ms = 0
+	replay_unpause = false
+	replay_sig = []
+	music_started = false
+	out_of_notes = false
+	last_reposition_ms = -10000
+	ms_offset = 0
+	rec_t = 0
+	for n in notes: n[2] = Globals.NSTATE_ACTIVE
+	$Music.stop()
+	$Music.volume_db = Rhythia.music_volume_db
+
+func advance(delta:float):
 	if Rhythia.vr: do_vr_cursor()
 	elif Rhythia.get("cam_unlock"): do_spin()
 	else: do_half_lock()
@@ -712,7 +741,7 @@ func _process(delta:float):
 					emit_signal("ms_change",ms)
 					do_note_queue()
 #					if (ms + Rhythia.music_offset) >= Rhythia.start_offset:
-#						$Music.play((ms + Rhythia.music_offset)/1000)
+#						_play_music((ms + Rhythia.music_offset)/1000)
 #						music_started = true
 				else:
 					if pause_state == 0 and (ms > (1000 * speed_multi) and ms < get_parent().last_ms) and pause_cooldown == 0 and !Rhythia.disable_pausing:
@@ -735,7 +764,7 @@ func _process(delta:float):
 						ms = pause_ms - (pause_state * (750 * speed_multi))
 						emit_signal("ms_change",ms)
 						$Music.volume_db = -30
-						$Music.play(ms/1000)
+						_play_music(ms/1000)
 			if Input.is_action_pressed("pause") and pause_state > 0:
 				var prev_state = pause_state
 				pause_state = max(pause_state - (delta/0.75), 0)
@@ -779,7 +808,7 @@ func _process(delta:float):
 				emit_signal("ms_change",ms)
 				do_note_queue()
 				if (ms + Rhythia.music_offset) >= Rhythia.start_offset:
-					$Music.play((ms + Rhythia.music_offset)/1000)
+					_play_music((ms + Rhythia.music_offset)/1000)
 					music_started = true
 			if just_cancelled_unpause:
 				pause_state = -1
@@ -807,7 +836,7 @@ func _process(delta:float):
 				ms = pause_ms - (pause_state * (750 * speed_multi))
 				emit_signal("ms_change",ms)
 				$Music.volume_db = -30
-				$Music.play((ms + Rhythia.music_offset)/1000)
+				_play_music((ms + Rhythia.music_offset)/1000)
 			if replay_unpause and pause_state >= 0:
 				pause_state = max(pause_state - (delta/0.75), 0)
 				$Music.volume_db = min($Music.volume_db + (delta * 30), 0)
@@ -824,13 +853,13 @@ func _process(delta:float):
 			emit_signal("ms_change",ms)
 			do_note_queue()
 			if (ms + Rhythia.music_offset) >= Rhythia.start_offset and !music_started:
-				$Music.play((ms + Rhythia.music_offset)/1000)
+				_play_music((ms + Rhythia.music_offset)/1000)
 				music_started = true
 		
 		if Rhythia.replaying:
 			replay_sig = Rhythia.replay.get_signals(rms)
 		
-		emit_signal("timer_update",ms,can_skip)
+		if !seeking: emit_signal("timer_update",ms,can_skip)
 		
 		if $Music.playing and !Rhythia.disable_desync:
 			var playback_pos:float = $Music.get_playback_position()*1000.0
@@ -841,7 +870,7 @@ func _process(delta:float):
 						"Audio was desynced by %.2f ms, correcting." % [playback_pos - (ms + Rhythia.music_offset)],
 						"Music Sync Correction"
 					)
-				$Music.play((ms + Rhythia.music_offset)/1000.0)
+				_play_music((ms + Rhythia.music_offset)/1000.0)
 		
 		var rn_res:bool = reposition_notes()
 		if !Rhythia.replaying and Rhythia.record_replays:

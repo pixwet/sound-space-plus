@@ -56,6 +56,16 @@ var max_energy:float = 6
 var energy_per_hit:float = 1
 var max_combo:int = 0
 
+# For jumping back in a replay
+func rewind():
+	for value in ["score", "combo", "lvl_progress", "hits", "misses", "total_notes", "max_combo"]: set(value, 0)
+	combo_level = 1
+	energy = max_energy
+	song_has_failed = false
+	passed = false
+	Rhythia.song_end_pause_count = 0
+	update_hud()
+
 func update_hud():
 	$HUD.update_static_values()
 
@@ -247,7 +257,7 @@ func hit(col):
 		if combo_level == 8: lvl_progress = 10
 	update_hud()
 	
-	if Rhythia.hit_fov:
+	if Rhythia.hit_fov and !$Spawn.seeking:
 		if Rhythia.hit_fov_additive:
 			$"../Camera".fov += Rhythia.hit_fov_amplifier
 		elif Rhythia.hit_fov_exponential:
@@ -316,4 +326,8 @@ func _ready():
 	black_fade_target = false
 	$ForceMatLoad.visible = false
 	$Spawn.active = true
+	if Rhythia.replaying and !Rhythia.replay.autoplayer:
+		var seek_bar = load("res://scripts/game/ReplaySeek.gd").new()
+		seek_bar.name = "ReplaySeek"
+		add_child(seek_bar)
 
