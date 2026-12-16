@@ -53,7 +53,7 @@ RELEASE_PREFIX = "Release "
 def git(*args, check=True):
     result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
     if check and result.returncode != 0:
-        sys.exit(f"git {' '.join(args)} failed:\n{result.stderr.strip()}")
+        sys.exit(f"git {' '.join(args)} failed:\n{(result.stderr + result.stdout).strip()}")
     return result.stdout.strip()
 
 
@@ -194,10 +194,12 @@ def main():
 
     # A release commit at HEAD means the last run stopped halfway: finish that one
     head_subject = git("log", "-1", "--format=%s")
-    resuming = head_subject.startswith(RELEASE_PREFIX) and not args.dry_run
+    head_tags = git("tag", "--points-at", "HEAD").split()
+    version = build_pck.project_strings()["application/config/version"]
+    resuming = not args.dry_run and (head_subject.startswith(RELEASE_PREFIX) or version in head_tags)
     remote = None if args.dry_run else find_remote(repo)
     if resuming:
-        tag = head_subject[len(RELEASE_PREFIX):]
+        tag = version if version in head_tags else head_subject[len(RELEASE_PREFIX):]
         print(f"continuing release {tag}")
     else:
         taken = set(git("tag", "--list").split())
@@ -226,7 +228,8 @@ def main():
     if previous == tag:
         previous = None
 
-    if not resuming:
+    # The version may already be the tag, like for the first release of the day it was set by hand
+    if not resuming and version != tag:
         set_version(tag)
         git("add", "project.godot")
         git("commit", "-q", "-m", RELEASE_PREFIX + tag)
