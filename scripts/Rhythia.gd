@@ -152,6 +152,8 @@ var last_search_incl_broken:bool = false
 var last_search_incl_online:bool = true
 var last_search_flip_sort:bool = false
 var last_search_flip_name_sort:bool = false
+var map_sort:String = "difficulty"
+var map_sort_reversed:bool = false
 var last_page_num:int = 0
 var last_difficulty_filter:Array = [
 	Globals.DIFF_UNKNOWN,
@@ -1293,8 +1295,10 @@ func load_saved_settings(saveFile:String = Globals.p("user://settings.json")):
 
 		# menu2 settings
 
-		if data.has("last_search_incl_online"):
-			last_search_incl_online = data.last_search_incl_online
+		if data.has("map_sort") and data.map_sort is String:
+			map_sort = data.map_sort
+		if data.has("map_sort_reversed"):
+			map_sort_reversed = bool(data.map_sort_reversed)
 
 		lcol(data,"grade_s_color")
 		lcol(data,"panel_bg")
@@ -1672,7 +1676,8 @@ func save_settings(saveFile:String = Globals.p("user://settings.json")):
 			disable_intro = disable_intro,
 			ignore_controller_detection = ignore_controller_detection,
 			expand_hud_onhr = expand_hud_onhr,
-			last_search_incl_online = last_search_incl_online,
+			map_sort = map_sort,
+			map_sort_reversed = map_sort_reversed,
 
 			master_volume = ser_float(clamp(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Master")),-80,1000000)),
 			music_volume = ser_float(clamp(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")),-80,1000000)),

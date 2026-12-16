@@ -1,5 +1,7 @@
 extends VBoxContainer
 
+const PlayStats = preload("res://scripts/content/PlayStats.gd")
+
 signal search_updated
 signal reset_filters
 signal lock_type
@@ -13,7 +15,8 @@ var search_text:String = ""
 var author_search_text:String = ""
 var difficulty_filter:Array = Rhythia.last_difficulty_filter
 var show_broken_maps:bool = false
-var show_online_maps:bool = true
+var show_online_maps:bool = false # Maps that aren't installed are found on the Online Maps page
+var sort_keys:Dictionary = {} # Song -> value it is sorted by, for sorts that take long to work out
 var flip_display:bool = false
 var flip_name:bool = false
 
@@ -211,7 +214,12 @@ func build_list():
 			favorite.append(s)
 	favorite.sort_custom(self,"sortsong")
 	disp.append_array(favorite)
-	if flip_display:
+	if Rhythia.map_sort != "difficulty":
+		var others:Array = []
+		for group in [easy, medium, hard, logic, amogus, unknown]: append_filtering_favorites(others, group)
+		_sort_by_setting(others)
+		disp.append_array(others)
+	elif flip_display:
 		append_filtering_favorites(disp,amogus)
 		append_filtering_favorites(disp,logic)
 		append_filtering_favorites(disp,hard)
@@ -247,12 +255,54 @@ func update_search_dfil(dfil:Array):
 	if ready: reload_to_current_page()
 	emit_signal("search_updated")
 
-func update_search_showbroken(show:bool):
-	show_broken_maps = show
+func update_sort():
+	sort_keys = {}
+	flip_display = Rhythia.map_sort_reversed and Rhythia.map_sort == "difficulty"
 	if ready: reload_to_current_page()
 
-func update_search_showonline(show:bool):
-	show_online_maps = show
+# Sorts that start with the largest value
+const LARGEST_FIRST = ["added", "plays", "played", "best"]
+
+func _sort_by_setting(list:Array):
+	for s in list:
+		if !sort_keys.has(s): sort_keys[s] = _sort_key(s)
+	list.sort_custom(self, "_compare_keys")
+
+func _sort_key(s:Song):
+	match Rhythia.map_sort:
+		"name": return s.name.to_lower()
+		"mapper": return s.creator.to_lower()
+		"length": return s.last_ms
+		"notes": return s.note_count
+		"added": return File.new().get_modified_time(s.filePath) if s.filePath != "" and !s.filePath.begins_with("res://") else 0
+		"plays": return PlayStats.plays(s.id)
+		"played": return PlayStats.last_played(s.id)
+		"best": return _best_result(s)
+	return 0
+
+# Passing beats everything else, then accuracy decides. Any modifiers count.
+func _best_result(s:Song) -> float:
+	if !s.pbs_loaded and !File.new().file_exists(Globals.p("user://bests/%s" % s.id)): return -1.0
+	if !s.pbs_loaded: s.load_pbs()
+	var best:float = -1.0
+	for pb in s.pb_data.values():
+		if !(pb is Dictionary) or int(pb.get("total_notes", 0)) <= 0: continue
+		var accuracy:float = float(pb.hit_notes) / pb.total_notes
+		best = max(best, accuracy + (1.0 if pb.has_passed else 0.0))
+	return best
+
+func _compare_keys(a:Song, b:Song) -> bool:
+	var ka = sort_keys[a]
+	var kb = sort_keys[b]
+	if ka != kb:
+		var smaller:bool = ka < kb
+		if Rhythia.map_sort in LARGEST_FIRST: smaller = !smaller
+		return !smaller if Rhythia.map_sort_reversed else smaller
+	if a.name.to_lower() != b.name.to_lower(): return a.name.to_lower() < b.name.to_lower()
+	return a.id < b.id
+
+func update_search_showbroken(show:bool):
+	show_broken_maps = show
 	if ready: reload_to_current_page()
 
 func update_search_flipped(flip:bool):
@@ -294,8 +344,6 @@ func reset_filters():
 	update_search_dfil([Globals.DIFF_UNKNOWN,Globals.DIFF_EASY,Globals.DIFF_MEDIUM,Globals.DIFF_HARD,Globals.DIFF_LOGIC,Globals.DIFF_AMOGUS])
 	update_search_showbroken(false)
 #	update_search_showonline(true) # main purpose of this is to show maps you have downloaded already, and this creates a little inconsistent behavior
-	update_search_flipped(false)
-	update_search_flip_name(false)
 
 func prepare_songs():
 	for i in range(songs.size()):
@@ -431,6 +479,7 @@ func firstload():
 	
 	get_parent().get_parent().get_node("T/Random").connect("pressed",self,"select_random")
 	prepare_songs()
+	flip_display = Rhythia.map_sort_reversed and Rhythia.map_sort == "difficulty"
 	reload_to_current_page()
 	ready = true
 	Rhythia.connect("favorite_songs_changed",self,"reload_to_current_page")

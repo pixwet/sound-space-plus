@@ -74,6 +74,7 @@ func end(end_type:int):
 	if ending: return
 	print("My god, what are you doing!?")
 	ending = true
+	if !Rhythia.replaying and hits + misses > 0: load("res://scripts/content/PlayStats.gd").record(Rhythia.selected_song.id)
 	if end_type == Globals.END_GIVEUP and Rhythia.record_replays and !Rhythia.replaying:
 		Rhythia.replay.store_sig($Spawn.rms,Globals.RS_GIVEUP)
 	if end_type != Globals.END_PASS:

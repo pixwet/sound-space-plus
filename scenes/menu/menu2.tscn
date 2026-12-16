@@ -1,4 +1,4 @@
-[gd_scene load_steps=212 format=2]
+[gd_scene load_steps=211 format=2]
 
 [ext_resource path="res://uitheme.tres" type="Theme" id=1]
 [ext_resource path="res://assets/font/Lato/Lato-Regular.ttf" type="DynamicFontData" id=2]
@@ -22,7 +22,7 @@
 [ext_resource path="res://scripts/ui/menu/buttons/diffSort.gd" type="Script" id=20]
 [ext_resource path="res://scripts/ui/menu/buttons/MapSearch.gd" type="Script" id=21]
 [ext_resource path="res://scripts/ui/menu/buttons/clipinput.gd" type="Script" id=22]
-[ext_resource path="res://scripts/ui/menu/buttons/NameSort.gd" type="Script" id=23]
+[ext_resource path="res://scripts/ui/menu/buttons/MapSort.gd" type="Script" id=23]
 [ext_resource path="res://assets/images/ui/arrow_down.png" type="Texture" id=24]
 [ext_resource path="res://assets/images/ui/arrow_up.png" type="Texture" id=25]
 [ext_resource path="res://assets/images/ui/favorite.png" type="Texture" id=26]
@@ -91,7 +91,6 @@
 [ext_resource path="res://scripts/ui/menu/buttons/MapActions.gd" type="Script" id=89]
 [ext_resource path="res://assets/images/ui/settings_dark.png" type="Texture" id=90]
 [ext_resource path="res://scripts/ui/menu/AuthorSearch.gd" type="Script" id=91]
-[ext_resource path="res://scripts/ui/menu/SearchOnline.gd" type="Script" id=92]
 [ext_resource path="res://scripts/ui/menu/ResultsHolder.gd" type="Script" id=93]
 [ext_resource path="res://scripts/ui/menu/buttons/ModEarthquake.gd" type="Script" id=94]
 [ext_resource path="res://scripts/ui/menu/WarningBar.gd" type="Script" id=95]
@@ -3971,25 +3970,21 @@ __meta__ = {
 "_edit_use_anchors_": false
 }
 
-[node name="Online" type="CheckBox" parent="Main/Maps/Filters"]
-margin_top = 116.0
+[node name="NameSort" type="MenuButton" parent="Main/Maps/Filters"]
+margin_top = 148.0
 margin_right = 77.0
-margin_bottom = 141.0
+margin_bottom = 173.0
 rect_min_size = Vector2( 0, 25 )
 theme = ExtResource( 1 )
 custom_colors/font_color_disabled = Color( 0.670588, 0.556863, 0.556863, 1 )
 custom_colors/font_color_focus = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color_hover_pressed = Color( 0.670588, 0.556863, 0.556863, 1 )
 custom_colors/font_color = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color_hover = Color( 0.670588, 0.556863, 0.556863, 1 )
+custom_colors/font_color_hover = Color( 0.898039, 0.94902, 1, 1 )
 custom_colors/font_color_pressed = Color( 0.670588, 0.556863, 0.556863, 1 )
 custom_fonts/font = SubResource( 69 )
-pressed = true
-action_mode = 0
-text = "online"
-flat = true
-script = ExtResource( 92 )
-target = "last_search_incl_online"
+text = "difficulty"
+align = 0
+script = ExtResource( 23 )
 
 [node name="DiffSort" type="CheckBox" parent="Main/Maps/Filters"]
 margin_top = 148.0
@@ -4010,29 +4005,6 @@ action_mode = 0
 text = "difficulty"
 flat = true
 script = ExtResource( 17 )
-__meta__ = {
-"_edit_use_anchors_": false
-}
-
-[node name="NameSort" type="CheckBox" parent="Main/Maps/Filters"]
-margin_top = 180.0
-margin_right = 77.0
-margin_bottom = 205.0
-rect_min_size = Vector2( 0, 25 )
-theme = ExtResource( 1 )
-custom_colors/font_color_disabled = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color_focus = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color_hover_pressed = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color_hover = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_colors/font_color_pressed = Color( 0.670588, 0.556863, 0.556863, 1 )
-custom_fonts/font = SubResource( 69 )
-custom_icons/checked = ExtResource( 24 )
-custom_icons/unchecked = ExtResource( 25 )
-action_mode = 0
-text = "name"
-flat = true
-script = ExtResource( 23 )
 __meta__ = {
 "_edit_use_anchors_": false
 }
