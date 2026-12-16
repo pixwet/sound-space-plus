@@ -7,7 +7,7 @@ signal loaded
 signal removed
 
 const CACHE_PATH = "user://replay_cache.json"
-const CACHE_VERSION = 1
+const CACHE_VERSION = 2
 const FRAME_BUDGET_MS = 8 # Time spent reading per frame, so the menu stays smooth
 
 var song:Song
@@ -72,7 +72,9 @@ func load_song(new_song:Song):
 			total = int(summary.hits + summary.misses),
 			combo = int(summary.combo),
 			pauses = int(summary.pauses),
-			passed = !summary.giveup and summary.hits + summary.misses >= song.note_count
+			passed = !summary.giveup and summary.hits + summary.misses >= song.note_count,
+			input_flags = int(summary.get("input_flags", 0)),
+			input_scale = float(summary.get("input_scale", -1))
 		})
 	result.sort_custom(self, "_newest_first")
 	attempts = result
@@ -158,14 +160,17 @@ func _read(file:File, size:int) -> Dictionary:
 	if file.get_buffer(4) != Replay.file_sig: return {}
 	var version:int = file.get_16()
 	if version < 2 or version > Replay.current_sv: return {}
-	file.get_64()
+	var reserved_low:int = file.get_32()
+	var input_scale:float = Replay.read_input_scale(reserved_low, file.get_32())
 	if version >= 4: file.get_line() # Device id
 	file.get_line() # Replay id
 	var state:String = file.get_line()
 	var position:int = file.get_position()
 	if version >= 3: position += 33 # Camera and note settings
-	position += 5 # Reserved byte, length
-	if position + 4 > size: return {}
+	if position + 9 > size: return {}
+	file.seek(position)
+	var input_flags:int = file.get_8() # What it was played with
+	position += 5 # That byte, length
 	file.seek(position)
 	if file.get_32() == 0: return {} # The game was closed before the attempt ended
 	position += 4
@@ -192,4 +197,4 @@ func _read(file:File, size:int) -> Dictionary:
 		elif kind == Globals.RS_PAUSE: pauses += 1
 		elif kind == Globals.RS_GIVEUP: giveup = true
 	if hits + misses == 0: return {}
-	return {state = state, hits = hits, misses = misses, combo = combo, pauses = pauses, giveup = giveup}
+	return {state = state, hits = hits, misses = misses, combo = combo, pauses = pauses, giveup = giveup, input_flags = input_flags, input_scale = input_scale}

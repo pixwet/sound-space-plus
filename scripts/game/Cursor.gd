@@ -124,6 +124,7 @@ func get_absolute_position():
 	return Vector2(pos.x,-pos.y) + Vector2(1,1)
 
 func _input(event:InputEvent):
+	if !Rhythia.replaying and Rhythia.replay and Rhythia.replay.recording: Rhythia.replay.note_input(event)
 	if !Rhythia.replaying and !Rhythia.vr:
 		if can_switch_move_modes:
 			if event is InputEventJoypadMotion:

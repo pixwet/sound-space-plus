@@ -25,6 +25,77 @@ var end_ms:float = 0
 
 var read_start_offset:int = 0
 
+# What the replay was played with. Kept in the header fields older versions skip, so the file version stays the same.
+const INPUT_MAGIC:int = 0x54555049 # "IPUT" marks that the sensitivity is there
+const INPUT_KNOWN:int = 1
+const INPUT_ABSOLUTE:int = 2
+const INPUT_TABLET_MODE:int = 4
+const INPUT_PEN:int = 8
+const INPUT_MOUSE:int = 16
+const INPUT_CONTROLLER:int = 32
+const INPUT_TOUCH:int = 64
+const INPUT_VR:int = 128
+var input_flags:int = 0
+var input_scale:float = -1 # Sensitivity, or the absolute scale in absolute mode. -1 when not recorded.
+
+static func float_bits(value:float) -> int:
+	var buffer:StreamPeerBuffer = StreamPeerBuffer.new()
+	buffer.put_float(value)
+	buffer.seek(0)
+	return buffer.get_u32()
+
+static func bits_float(bits:int) -> float:
+	var buffer:StreamPeerBuffer = StreamPeerBuffer.new()
+	buffer.put_u32(bits)
+	buffer.seek(0)
+	return buffer.get_float()
+
+# Reads the 8 reserved bytes: the scale, or -1 if this replay doesn't have it
+static func read_input_scale(low:int, high:int) -> float:
+	return bits_float(low) if high == INPUT_MAGIC else -1.0
+
+# Two short lines for the list of attempts, and a longer explanation
+static func describe_input(flags:int, scale:float) -> Array:
+	if flags & INPUT_KNOWN == 0:
+		return ["Input", "not recorded", "Replays recorded before this version don't say what they were played with."]
+	var device:String = "Mouse"
+	if flags & INPUT_VR: device = "VR"
+	elif flags & INPUT_PEN: device = "Pen"
+	elif flags & INPUT_MOUSE: device = "Mouse"
+	elif flags & INPUT_CONTROLLER: device = "Controller"
+	elif flags & INPUT_TOUCH: device = "Touch"
+	var mode:String = "Relative"
+	if flags & INPUT_ABSOLUTE: mode = "Absolute"
+	elif flags & INPUT_TABLET_MODE: mode = "Tablet mode"
+	var amount:String = ""
+	if scale >= 0: amount = ("scale %s" if flags & INPUT_ABSOLUTE else "sens %s") % str(stepify(scale, 0.001))
+	
+	var lines:Array
+	if device == "VR" or device == "Controller" or device == "Touch": lines = [device, amount]
+	elif device == "Pen": lines = [mode, "pen, " + amount if amount != "" else "pen"]
+	else: lines = [mode, amount]
+	
+	var used:PoolStringArray = PoolStringArray()
+	for pair in [[INPUT_PEN, "a pen"], [INPUT_MOUSE, "a mouse"], [INPUT_CONTROLLER, "a controller"], [INPUT_TOUCH, "touch"], [INPUT_VR, "VR"]]:
+		if flags & pair[0]: used.append(pair[1])
+	var tip:String = "Cursor mode: %s" % mode
+	if amount != "": tip += ", " + amount
+	tip += "\nMoved with: %s" % (used.join(", ") if used.size() != 0 else "nothing")
+	if !(flags & INPUT_PEN): tip += "\nA pen only shows up here when the tablet driver reports pressure or tilt to the game."
+	return [lines[0], lines[1], tip]
+
+# Called by the cursor for every input while recording
+func note_input(event:InputEvent):
+	var flag:int = 0
+	if event is InputEventMouseMotion:
+		var pen:bool = event.tilt != Vector2() or (event.pressure > 0 and event.pressure < 1)
+		flag = INPUT_PEN if pen else INPUT_MOUSE
+	elif event is InputEventJoypadMotion:
+		if abs(event.axis_value) > 0.3: flag = INPUT_CONTROLLER # Resting sticks send small values
+	elif event is InputEventJoypadButton: flag = INPUT_CONTROLLER
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag: flag = INPUT_TOUCH
+	input_flags |= flag
+
 func replay_error(txt:String):
 	Rhythia.get_tree().paused = true
 	Globals.confirm_prompt.s_alert.play()
@@ -93,7 +164,10 @@ func read_data(from_path:String=""):
 				replay_error("The replay is corrupted. You will now be returned to the main menu.\n(invalid file version)")
 				return
 			
-			debug_txt.reserved_1 = file.get_64()
+			var reserved_low:int = file.get_32()
+			var reserved_high:int = file.get_32()
+			debug_txt.reserved_1 = reserved_high << 32 | reserved_low
+			input_scale = read_input_scale(reserved_low, reserved_high)
 			if sv >= 4: debug_txt.replay_hwid = file.get_line()
 			id = file.get_line()
 			var song_id = id.substr(0, id.find_last(".")).substr(0, id.find_last("."))
@@ -128,7 +202,8 @@ func read_data(from_path:String=""):
 				settings.cam_unlock = file.get_8() == 1
 				settings.edge_drift = file.get_float()
 			
-			debug_txt.reserved_2 = file.get_8()
+			input_flags = file.get_8()
+			debug_txt.reserved_2 = input_flags
 			end_ms = float(file.get_32())
 			debug_txt.end_ms = end_ms
 			update_debug_text()
@@ -437,7 +512,13 @@ func start_recording(with_song:Song):
 	var err:int = file.open(Globals.p("user://replays/%s.sspre" % id),File.WRITE)
 	file.store_buffer(file_sig)
 	file.store_16(current_sv)
-	file.store_64(0)
+	input_flags = INPUT_KNOWN
+	if Rhythia.absolute_mode: input_flags |= INPUT_ABSOLUTE
+	elif Rhythia.tablet_mode: input_flags |= INPUT_TABLET_MODE
+	if Rhythia.vr: input_flags |= INPUT_VR
+	input_scale = Rhythia.absolute_scale if Rhythia.absolute_mode else Rhythia.sensitivity
+	file.store_32(float_bits(input_scale))
+	file.store_32(INPUT_MAGIC)
 	file.store_line(OS.get_unique_id())
 	file.store_line(id)
 	file.store_line(Rhythia.generate_pb_str())
@@ -453,7 +534,7 @@ func start_recording(with_song:Song):
 	else: file.store_8(0)
 	file.store_float(Rhythia.edge_drift)
 	
-	file.store_8(0)
+	file.store_8(input_flags) # Updated at the end with the devices that were used
 	endms_offset = file.get_position()
 	file.store_32(0)
 	file.store_32(0)
@@ -466,7 +547,8 @@ func end_recording():
 	recording = false
 	sig_count += 1
 	file.store_8(Globals.RS_END)
-	file.seek(endms_offset)
+	file.seek(endms_offset - 1)
+	file.store_8(input_flags)
 	file.store_32(last_ms)
 	file.store_32(sig_count)
 	file.close()

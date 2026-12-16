@@ -196,6 +196,10 @@ func _add_row(a:Dictionary, is_best:bool):
 	_cell(row, "Misses\n%s" % Globals.comma_sep(a.misses), 70, Color("ea4a4a") if a.misses != 0 else Color("91ff92"))
 	_cell(row, "Max combo\n%s" % Globals.comma_sep(a.combo), 95, Color("5fb394"))
 	_cell(row, "Pauses\n%s" % Globals.comma_sep(a.pauses), 65, Color("ff9df5") if a.pauses != 0 else dim_color)
+	var input:Array = Replay.describe_input(a.input_flags, a.input_scale)
+	var device:Label = _cell(row, "%s\n%s" % [input[0], input[1]], 95, Color("ffd479") if a.input_flags & Replay.INPUT_KNOWN else dim_color)
+	device.hint_tooltip = input[2]
+	device.mouse_filter = MOUSE_FILTER_PASS
 	var mods:Label = _cell(row, _describe(a.state), 60, text_color)
 	mods.size_flags_horizontal = SIZE_EXPAND_FILL
 	mods.clip_text = true

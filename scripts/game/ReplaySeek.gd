@@ -13,6 +13,7 @@ onready var spawn = get_parent().get_node("Spawn")
 var bar:Control
 var fill:ColorRect
 var label:Label
+var input_text:String = ""
 var shown_for:float = 0
 var dragging:bool = false
 
@@ -53,6 +54,8 @@ func _ready():
 	label.margin_bottom = -36
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(label)
+	var input:Array = Replay.describe_input(Rhythia.replay.input_flags, Rhythia.replay.input_scale)
+	if Rhythia.replay.input_flags & Replay.INPUT_KNOWN: input_text = "      Played with: " + input[0] + (", " + input[1] if input[1] != "" else "")
 	_update(0)
 
 func _end_ms() -> float:
@@ -71,8 +74,8 @@ func _update(fraction:float):
 	fraction = clamp(fraction, 0, 1)
 	fill.anchor_right = fraction
 	fill.margin_right = 0
-	label.text = "%s / %s      Left / Right: %d seconds, or click the bar" % [
-		_time(fraction * _end_ms()), _time(_end_ms()), JUMP_MS / 1000
+	label.text = "%s / %s      Left / Right: %d seconds, or click the bar%s" % [
+		_time(fraction * _end_ms()), _time(_end_ms()), JUMP_MS / 1000, input_text
 	]
 
 func _time(ms:float) -> String:
